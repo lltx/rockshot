@@ -42,14 +42,15 @@ nonisolated enum BackdropIOSurfaceBuilder {
     guard let surface = IOSurface(properties: properties) else { return nil }
 
     if let colorSpace = image.colorSpace {
+      let surfaceRef = IOSurfaceRef(surface)
       // Standard spaces (sRGB, Display P3) by name; calibrated display profiles have
       // no name, so they go as the property list Apple documents for kIOSurfaceColorSpace.
       if let name = colorSpace.name {
-        IOSurfaceSetValue(surface, kIOSurfaceColorSpace, name)
+        IOSurfaceSetValue(surfaceRef, kIOSurfaceColorSpace, name)
       } else if let propertyList = colorSpace.copyPropertyList() {
-        IOSurfaceSetValue(surface, kIOSurfaceColorSpace, propertyList)
+        IOSurfaceSetValue(surfaceRef, kIOSurfaceColorSpace, propertyList)
       } else if let iccData = colorSpace.copyICCData() {
-        IOSurfaceSetValue(surface, kIOSurfaceColorSpace, iccData)
+        IOSurfaceSetValue(surfaceRef, kIOSurfaceColorSpace, iccData)
       }
     }
 

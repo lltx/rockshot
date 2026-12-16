@@ -310,6 +310,60 @@ final class PostCaptureActionHandlerTests: XCTestCase {
     XCTAssertEqual(sessionData.annotations.count, 0)
   }
 
+  func testAutoPresetCompressesFinalPNGAndKeepsEditableSource() async throws {
+    let key = PreferencesKeys.screenshotPNGCompression
+    let previous = UserDefaults.standard.object(forKey: key)
+    defer {
+      UserDefaults.standard.set(previous, forKey: key)
+      CaptureInMemoryImageStore.shared.remove(for: tempFileURL)
+    }
+    UserDefaults.standard.set(true, forKey: key)
+    let image = try XCTUnwrap(TestImageFactory.sparseTextScrollingFrame(width: 512, height: 640, logicalYOffset: 0))
+    let original = try XCTUnwrap(AnnotateExporter.imageData(from: image, scale: 2, for: "png"))
+    try original.write(to: tempFileURL)
+    let size = CGSize(width: 256, height: 320)
+    XCTAssertFalse(screenshotPresetAutoApplier.willRenderDefaultPreset(forImageSize: size))
+    _ = saveDefaultPreset(padding: 12)
+    XCTAssertTrue(screenshotPresetAutoApplier.willRenderDefaultPreset(forImageSize: size))
+
+    let session = await screenshotPresetAutoApplier.applyDefaultPresetIfNeededAsync(to: tempFileURL)
+    XCTAssertEqual(session?.originalImageData, original)
+    let cached = try XCTUnwrap(CaptureInMemoryImageStore.shared.entry(for: tempFileURL))
+    let saved = try Data(contentsOf: tempFileURL)
+    XCTAssertEqual(cached.encodedData, saved)
+    XCTAssertGreaterThan(cached.cgImage.width, image.width)
+    XCTAssertEqual(saved, AnnotateExporter.imageData(
+      from: cached.cgImage, scale: cached.scaleFactor, for: "png", compressPNG: true
+    ))
+  }
+
+  func testSyncAndAutomationPresetApplyRespectPNGCompressionSetting() throws {
+    let key = PreferencesKeys.screenshotPNGCompression
+    let previous = UserDefaults.standard.object(forKey: key)
+    let automationOutputURL = tempFileURL.deletingLastPathComponent().appendingPathComponent("automation-output.png")
+    defer {
+      UserDefaults.standard.set(previous, forKey: key)
+      try? FileManager.default.removeItem(at: automationOutputURL)
+    }
+    UserDefaults.standard.set(true, forKey: key)
+    let image = try XCTUnwrap(TestImageFactory.sparseTextScrollingFrame(width: 512, height: 640, logicalYOffset: 0))
+    let original = try XCTUnwrap(AnnotateExporter.imageData(from: image, scale: 2, for: "png"))
+    try original.write(to: tempFileURL)
+    let preset = saveDefaultPreset(padding: 12)
+
+    let automationSession = try screenshotPresetAutoApplier.apply(preset, from: tempFileURL, writingTo: automationOutputURL)
+    XCTAssertNotNil(automationSession)
+    let automationSaved = try Data(contentsOf: automationOutputURL)
+    let automationImage = try XCTUnwrap(AnnotateState.loadImageWithCorrectScale(from: automationSaved))
+    let automationUncompressed = try XCTUnwrap(AnnotateExporter.imageData(from: automationImage, for: "png", compressPNG: false))
+    XCTAssertLessThan(automationSaved.count, automationUncompressed.count)
+
+    let syncSession = screenshotPresetAutoApplier.applyDefaultPresetIfNeeded(to: tempFileURL)
+    XCTAssertNotNil(syncSession)
+    let syncSaved = try Data(contentsOf: tempFileURL)
+    XCTAssertEqual(syncSaved, automationSaved)
+  }
+
   func testScreenshotPresetAutoApplier_stalePresetClearsDefaultAndPreservesFile() throws {
     defaults.set(UUID().uuidString, forKey: PreferencesKeys.annotateDefaultCanvasPresetId)
     let beforeData = try Data(contentsOf: tempFileURL)

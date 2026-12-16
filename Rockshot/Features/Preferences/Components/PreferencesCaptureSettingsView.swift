@@ -4,7 +4,7 @@
 //
 /**
  * [INPUT]: Depends on PreferencesKeys (@AppStorage), RecordingUXPreferences, RecordingMicrophoneDeviceProvider, and PrefForm/PrefSection components.
- * [OUTPUT]: Exports CaptureSettingsView for General, Screenshot, Recording, and OCR delivery preferences.
+ * [OUTPUT]: Exports CaptureSettingsView, including PNG lossless compression and quality for other formats.
  * [POS]: Capture tab inside Preferences window, syncing default-on microphone & Studio recording settings with the recording toolbar.
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -64,6 +64,7 @@ struct CaptureSettingsView: View {
   @ObservedObject private var quickAccessManager = QuickAccessManager.shared
 
   @AppStorage(PreferencesKeys.screenshotFormat) private var screenshotFormat = "png"
+  @AppStorage(PreferencesKeys.screenshotPNGCompression) private var screenshotPNGCompression = false
   @AppStorage(PreferencesKeys.screenshotLossyQuality)
   private var screenshotLossyQuality: Double = Double(ImageEncoderSupport.defaultLossyQuality)
   @AppStorage(PreferencesKeys.screenshotAreaSelectionStyle)
@@ -428,7 +429,15 @@ struct CaptureSettingsView: View {
               .padding(.vertical, 4)
             }
 
-            if screenshotFormat != ImageFormatOption.png.rawValue {
+            if screenshotFormat == ImageFormatOption.png.rawValue {
+              SettingRow(
+                title: L10n.PreferencesShell.pngCompressionTitle,
+                description: L10n.PreferencesShell.pngCompressionDescription
+              ) {
+                Toggle(L10n.PreferencesShell.pngCompressionTitle, isOn: $screenshotPNGCompression)
+                  .labelsHidden()
+              }
+            } else {
               SettingRow(
                 title: AreaSelectionStyleOption.prefersChinese ? "图像压缩质量" : "Image Quality",
                 description: AreaSelectionStyleOption.prefersChinese

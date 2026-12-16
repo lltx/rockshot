@@ -43,6 +43,28 @@ final class RockshotConfigurationImporterTests: XCTestCase {
     XCTAssertEqual(defaults.object(forKey: PreferencesKeys.recordingFPS) as? Int, 60)
   }
 
+  func testPNGCompressionDefaultsOffAndRoundTripsIndependentlyOfQuality() {
+    let defaults = UserDefaultsFactory.make()
+    let key = PreferencesKeys.screenshotPNGCompression
+    XCTAssertTrue(RockshotConfigurationDefaultDocument.toml().contains("png_compression = false"))
+    XCTAssertTrue(RockshotConfigurationExporter.exportTOML(defaults: defaults).contains("png_compression = false"))
+
+    defaults.set(true, forKey: key)
+    defaults.set(0.8, forKey: PreferencesKeys.screenshotLossyQuality)
+    let target = UserDefaultsFactory.make()
+    let exported = RockshotConfigurationExporter.exportTOML(defaults: defaults)
+    XCTAssertFalse(RockshotConfigurationImporter.importTOML(exported, defaults: target).hasErrors)
+    XCTAssertTrue(target.bool(forKey: key))
+    XCTAssertEqual(ImageEncoderSupport.configuredLossyQuality(defaults: target), 0.8, accuracy: 0.001)
+
+    let oldConfig = "schema_version = 1\n[capture.screenshot]\nformat = \"jpeg\""
+    XCTAssertFalse(RockshotConfigurationImporter.importTOML(oldConfig, defaults: target).hasErrors)
+    XCTAssertTrue(target.bool(forKey: key))
+    let invalid = oldConfig + "\npng_compression = 5"
+    XCTAssertTrue(RockshotConfigurationImporter.importTOML(invalid, defaults: target).hasErrors)
+    XCTAssertTrue(target.bool(forKey: key))
+  }
+
   func testImportAcceptsHEICAndAVIFScreenshotFormats() {
     for format in ["heic", "avif"] {
       let defaults = UserDefaultsFactory.make()

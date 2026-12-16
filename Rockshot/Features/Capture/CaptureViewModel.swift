@@ -3092,6 +3092,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     frozenSession: FrozenAreaCaptureSession,
     sessionID: UUID
   ) {
+    let captureManager = self.captureManager
     let secondaryInputs: [(displayID: CGDirectDisplayID, screenFrame: CGRect, backingScaleFactor: CGFloat, colorSpaceName: CFString?)] =
       NSScreen.screens.compactMap { screen in
         guard let displayID = screen.displayID, displayID != primaryDisplayID else { return nil }
@@ -3103,7 +3104,6 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         )
       }
     guard !secondaryInputs.isEmpty else { return }
-    let captureManager = self.captureManager
     for input in secondaryInputs {
       let task = Task { @MainActor [weak self] in
         let snapshot = await Task.detached(priority: .userInteractive) {

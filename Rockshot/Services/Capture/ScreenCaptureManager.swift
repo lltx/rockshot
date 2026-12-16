@@ -722,7 +722,7 @@ final class ScreenCaptureManager: ObservableObject {
         fileName: fileName,
         format: format,
         scaleFactor: promotedImage.scaleFactor,
-        emitCompletion: invocation.emitsCompletion,
+        invocation: invocation,
         context: context
       )
 
@@ -1143,6 +1143,7 @@ final class ScreenCaptureManager: ObservableObject {
             format: format,
             scaleFactor: payload.scaleFactor,
             emitCompletion: false,
+            deferPNGCompressionToPreset: true,
             context: context
           )
           return (payload.order, payload.displayID, result)
@@ -1229,7 +1230,7 @@ final class ScreenCaptureManager: ObservableObject {
           fileName: fileName,
           format: format,
           scaleFactor: compositeResult.scaleFactor,
-          emitCompletion: invocation.emitsCompletion,
+          invocation: invocation,
           context: context,
           captureOrigin: rect
         )
@@ -1258,7 +1259,7 @@ final class ScreenCaptureManager: ObservableObject {
         fileName: fileName,
         format: format,
         scaleFactor: captured.scaleFactor,
-        emitCompletion: invocation.emitsCompletion,
+        invocation: invocation,
         context: context,
         captureOrigin: rect
       )
@@ -1331,7 +1332,7 @@ final class ScreenCaptureManager: ObservableObject {
           fileName: fileName,
           format: format,
           scaleFactor: windowImage.scaleFactor,
-          emitCompletion: invocation.emitsCompletion,
+          invocation: invocation,
           context: context,
           captureOrigin: target.frame
         )
@@ -1349,7 +1350,7 @@ final class ScreenCaptureManager: ObservableObject {
             fileName: fileName,
             format: format,
             scaleFactor: immediateMenuBarPopoverCapture.scaleFactor,
-            emitCompletion: invocation.emitsCompletion,
+            invocation: invocation,
             context: context,
             captureOrigin: target.frame
           )
@@ -1372,7 +1373,7 @@ final class ScreenCaptureManager: ObservableObject {
         fileName: fileName,
         format: format,
         scaleFactor: immediateMenuBarPopoverCapture.scaleFactor,
-        emitCompletion: invocation.emitsCompletion,
+        invocation: invocation,
         context: context,
         captureOrigin: target.frame
       )
@@ -1385,7 +1386,7 @@ final class ScreenCaptureManager: ObservableObject {
           fileName: fileName,
           format: format,
           scaleFactor: windowImage.scaleFactor,
-          emitCompletion: invocation.emitsCompletion,
+          invocation: invocation,
           context: context,
           captureOrigin: target.frame
         )
@@ -1462,7 +1463,9 @@ final class ScreenCaptureManager: ObservableObject {
     fileName: String?,
     format: ImageFormat,
     scaleFactor: CGFloat? = nil,
+    invocation: CaptureInvocation = .interactive,
     emitCompletion: Bool = true,
+    deferPNGCompressionToPreset: Bool? = nil,
     context: CaptureContext = .empty,
     captureOrigin: CGRect? = nil
   ) async -> CaptureResult {
@@ -1507,6 +1510,22 @@ final class ScreenCaptureManager: ObservableObject {
       fileExtension: fileExtension
     )
     let resolvedScale = max(scaleFactor ?? 1.0, 1.0)
+    let wantsPNGCompression = isPNG && invocation == .interactive
+      && UserDefaults.standard.bool(forKey: PreferencesKeys.screenshotPNGCompression)
+    // Standard and pin-to-screen captures with a canvas preset can skip compressing the
+    // intermediate PNG, unless a customized default automation owns the preset step itself.
+    let defaultAutomationOverridesPreset: Bool = {
+      guard context.postCaptureRouting == .standard else { return false }
+      return AutomationStore.shared.defaultAutomation(for: .screenshot).contains(.applyCanvasPreset)
+    }()
+    let routesThroughDefaultPreset =
+      (context.postCaptureRouting == .standard && !defaultAutomationOverridesPreset)
+      || context.postCaptureRouting == .pinToScreen
+    let deferToPreset = wantsPNGCompression && (deferPNGCompressionToPreset ?? emitCompletion)
+      && routesThroughDefaultPreset
+      && ScreenshotPresetAutoApplier.shared.willRenderDefaultPreset(
+        forImageSize: CGSize(width: CGFloat(image.width) / resolvedScale, height: CGFloat(image.height) / resolvedScale)
+      )
     let writeResult: Result<URL, CaptureError> = await Task.detached {
       // Create directory if needed
       do {
@@ -1525,7 +1544,9 @@ final class ScreenCaptureManager: ObservableObject {
           return .failure(.saveFailed(L10n.ScreenCapture.webpEncodingFailed))
         }
       } else if isPNG {
-        guard let pngData = ImageEncoderSupport.encodePNG(image, properties: destinationProperties) else {
+        guard let pngData = ImageEncoderSupport.encodePNG(
+          image, properties: destinationProperties, compress: wantsPNGCompression && !deferToPreset
+        ) else {
           return .failure(.saveFailed(L10n.ScreenCapture.failedToWriteImageToDisk))
         }
         do {
@@ -1578,7 +1599,7 @@ final class ScreenCaptureManager: ObservableObject {
       DiagnosticLogger.shared.log(.info, .capture, "Capture saved: \(url.lastPathComponent)")
       // Automation conditions and variables prefer what the capture knows (window app, title).
       AutomationRunner.shared.noteCaptureContext(context)
-      if emitCompletion {
+      if emitCompletion && invocation.emitsCompletion {
         captureCompletedSubject.send(CaptureCompletionEvent(url: url, routing: context.postCaptureRouting))
       }
       return .success(url)

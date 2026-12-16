@@ -240,6 +240,9 @@ enum RockshotConfigurationImporter {
       }
       mutations.append { defaults.set(format, forKey: PreferencesKeys.screenshotFormat) }
     }
+    collectBool(&reader, "capture", "screenshot", "png_compression", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.screenshotPNGCompression)
+    }
     collectDouble(
       &reader, "capture", "screenshot", "lossy_quality",
       range: ImageEncoderSupport.lossyQualityRange,

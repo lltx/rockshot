@@ -63,6 +63,7 @@ enum RockshotConfigurationDefaultDocument {
 
     writer.section("capture.screenshot")
     writer.value("format", ImageFormatOption.png.rawValue)
+    writer.value("png_compression", false)
     writer.value("lossy_quality", Double(ImageEncoderSupport.defaultLossyQuality))
     writer.value("area_selection_style", AreaSelectionStyleOption.defaultValue.rawValue)
     writer.value("clipboard_content", ClipboardImageContentOption.defaultValue.rawValue)

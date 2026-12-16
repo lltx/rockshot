@@ -87,6 +87,7 @@ enum RockshotConfigurationExporter {
 
     writer.section("capture.screenshot")
     writer.value("format", defaults.string(forKey: PreferencesKeys.screenshotFormat) ?? ImageFormatOption.png.rawValue)
+    writer.value("png_compression", defaults.bool(forKey: PreferencesKeys.screenshotPNGCompression))
     writer.value("lossy_quality", Double(ImageEncoderSupport.configuredLossyQuality(defaults: defaults)))
     writer.value("area_selection_style", AreaSelectionStyleOption.current(defaults: defaults).rawValue)
     writer.value("clipboard_content", ClipboardImageContentOption.current(defaults: defaults).rawValue)
