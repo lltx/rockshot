@@ -218,7 +218,8 @@ extension RockshotConfigurationImporter {
     if let key, key.isEmpty {
       mutations.append {
         KeyboardShortcutManager.shared.setShortcut(nil, for: kind)
-        KeyboardShortcutManager.shared.setShortcutEnabled(false, for: kind)
+        // An unassigned but enabled row must remain editable after a config round trip.
+        KeyboardShortcutManager.shared.setShortcutEnabled(enabled ?? false, for: kind)
       }
       return
     }

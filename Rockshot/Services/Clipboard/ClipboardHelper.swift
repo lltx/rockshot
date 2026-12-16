@@ -38,8 +38,11 @@ enum ClipboardHelper {
   /// The one writer for links and text (Cloud links, translations, automations).
   /// Returns the pasteboard change count after the write.
   @discardableResult
-  static func copyText(_ text: String, skipClipboardLibrary: Bool = false) -> Int {
-    let pasteboard = NSPasteboard.general
+  static func copyText(
+    _ text: String,
+    to pasteboard: NSPasteboard = .general,
+    skipClipboardLibrary: Bool = false
+  ) -> Int {
     pasteboard.clearContents()
     pasteboard.setString(text, forType: .string)
     RockshotPasteboardWrites.record(pasteboard, skipClipboardLibrary: skipClipboardLibrary)

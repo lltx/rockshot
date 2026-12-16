@@ -4,7 +4,7 @@
 //
 //  [INPUT]: KeyboardShortcutManager、ShortcutValidationService、SystemScreenshotShortcutManager、PrefForm/PrefSection
 //  [OUTPUT]: ShortcutsSettingsView（偏好设置 ▸ 快捷键）
-//  [POS]: 全部全局与局部快捷键的编辑页。开启“启用快捷键”时自动接管撞键的 macOS 系统截图快捷键；
+//  [POS]: 全局与局部快捷键的编辑页。剪贴板上传在常用区展示，默认不绑定。开启快捷键时自动接管撞键的系统截图快捷键。
 //         若仍存在系统快捷键冲突，页首直接展示内联提示卡并提供“一键交给 Rockshot”与“打开系统设置”，
 //         顶栏徽章弹窗同时支持一键接管与一键还原，与引导第 3 步走同一个 SystemScreenshotShortcutManager。
 //  [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -41,6 +41,7 @@ struct ShortcutsSettingsView: View {
   @State private var annotateShortcut: ShortcutConfig?
   @State private var videoEditorShortcut: ShortcutConfig?
   @State private var cloudUploadsShortcut: ShortcutConfig?
+  @State private var uploadClipboardShortcut: ShortcutConfig?
   @State private var shortcutListShortcut: ShortcutConfig?
   @State private var pickColorShortcut: ShortcutConfig?
   @State private var measureScreenShortcut: ShortcutConfig?
@@ -122,6 +123,7 @@ struct ShortcutsSettingsView: View {
     _annotateShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .annotate))
     _videoEditorShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .videoEditor))
     _cloudUploadsShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .cloudUploads))
+    _uploadClipboardShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .uploadClipboard))
     _shortcutListShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .shortcutList))
     _pickColorShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .pickColor))
     _measureScreenShortcut = State(initialValue: KeyboardShortcutManager.shared.shortcut(for: .measureScreen))
@@ -508,6 +510,7 @@ struct ShortcutsSettingsView: View {
     case .annotate: return annotateShortcut
     case .videoEditor: return videoEditorShortcut
     case .cloudUploads: return cloudUploadsShortcut
+    case .uploadClipboard: return uploadClipboardShortcut
     case .shortcutList: return shortcutListShortcut
     case .pickColor: return pickColorShortcut
     case .measureScreen: return measureScreenShortcut
@@ -542,6 +545,7 @@ struct ShortcutsSettingsView: View {
     case .annotate: annotateShortcut = config
     case .videoEditor: videoEditorShortcut = config
     case .cloudUploads: cloudUploadsShortcut = config
+    case .uploadClipboard: uploadClipboardShortcut = config
     case .shortcutList: shortcutListShortcut = config
     case .pickColor: pickColorShortcut = config
     case .measureScreen: measureScreenShortcut = config
@@ -803,6 +807,8 @@ struct ShortcutsSettingsView: View {
       onSwap: swapAction(for: .global(.videoEditor)),
       onShortcutChanged: { handleGlobalShortcutChange($0, for: .videoEditor) }
     )
+
+    coreShortcutRow(for: .uploadClipboard)
 
     ShortcutRecorderView(
       label: L10n.Actions.cloudUploads,
@@ -1178,13 +1184,17 @@ struct ShortcutsSettingsView: View {
     annotateShortcut = nil
     videoEditorShortcut = nil
     cloudUploadsShortcut = nil
+    uploadClipboardShortcut = nil
     shortcutListShortcut = nil
     pickColorShortcut = nil
     measureScreenShortcut = nil
     pinClipboardShortcut = nil
     composeBentoShortcut = .defaultComposeBento
 
-    let toolsKinds: [GlobalShortcutKind] = [.annotate, .composeBento, .videoEditor, .cloudUploads, .shortcutList, .pickColor, .measureScreen, .pinClipboard]
+    let toolsKinds: [GlobalShortcutKind] = [
+      .annotate, .composeBento, .videoEditor, .uploadClipboard, .cloudUploads,
+      .shortcutList, .pickColor, .measureScreen, .pinClipboard,
+    ]
     for kind in toolsKinds {
       globalShortcutEnabled[kind] = true
       manager.setShortcutEnabled(true, for: kind)
@@ -1195,6 +1205,7 @@ struct ShortcutsSettingsView: View {
     manager.setComposeBentoShortcut(.defaultComposeBento)
     manager.setVideoEditorShortcut(nil)
     manager.setCloudUploadsShortcut(nil)
+    manager.setUploadClipboardShortcut(nil)
     manager.setShortcutListShortcut(nil)
     manager.setPickColorShortcut(nil)
     manager.setMeasureScreenShortcut(nil)
@@ -1566,6 +1577,9 @@ struct ShortcutsSettingsView: View {
       case .cloudUploads:
         cloudUploadsShortcut = config
         manager.setCloudUploadsShortcut(config)
+      case .uploadClipboard:
+        uploadClipboardShortcut = config
+        manager.setUploadClipboardShortcut(config)
       case .shortcutList:
         shortcutListShortcut = config
         manager.setShortcutListShortcut(config)

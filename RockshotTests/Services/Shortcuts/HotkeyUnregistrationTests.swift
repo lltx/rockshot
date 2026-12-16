@@ -51,6 +51,38 @@ final class HotkeyUnregistrationTests: XCTestCase {
   }
 
   @MainActor
+  func testClipboardUploadRegistersAndClearsIndependentlyOfUploadHistory() throws {
+    try skipIfRunningInCI("Carbon hotkey registration requires a desktop session")
+    let manager = KeyboardShortcutManager.shared
+    let original = manager.shortcut(for: .uploadClipboard)
+    let enabled = manager.isShortcutEnabled(for: .uploadClipboard)
+    let history = manager.shortcut(for: .cloudUploads)
+    preserveMasterEnabledState(of: manager)
+    defer {
+      manager.setShortcut(original, for: .uploadClipboard)
+      manager.setShortcutEnabled(enabled, for: .uploadClipboard)
+    }
+
+    let probe = probeRegister()
+    guard let ref = probe.ref else { throw XCTSkip("Probe unavailable (status \(probe.status))") }
+    UnregisterEventHotKey(ref)
+
+    manager.enable()
+    manager.setShortcut(probeConfig, for: .uploadClipboard)
+    manager.setShortcutEnabled(true, for: .uploadClipboard)
+    let held = probeRegister()
+    XCTAssertEqual(held.status, OSStatus(-9878))
+    if let ref = held.ref { UnregisterEventHotKey(ref) }
+
+    manager.setShortcut(nil, for: .uploadClipboard)
+    let freed = probeRegister()
+    XCTAssertEqual(freed.status, noErr)
+    if let ref = freed.ref { UnregisterEventHotKey(ref) }
+    XCTAssertNil(manager.shortcut(for: .uploadClipboard))
+    XCTAssertEqual(manager.shortcut(for: .cloudUploads), history)
+  }
+
+  @MainActor
   func testDisablingShortcutFreesCarbonRegistration() throws {
     try skipIfRunningInCI("Carbon hotkey registration is unsupported on headless CI runners")
     let manager = KeyboardShortcutManager.shared

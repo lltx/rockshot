@@ -168,6 +168,7 @@ extension GlobalShortcutKind {
     case .areaAnnotate: return "area_annotate"
     case .capturePin: return "capture_pin"
     case .pinClipboard: return "pin_clipboard"
+    case .uploadClipboard: return "upload_clipboard"
     case .composeBento: return "compose_bento"
     case .activeWindow: return "active_window"
     case .scrollingCapture: return "scrolling_capture"

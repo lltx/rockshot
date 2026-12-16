@@ -8,6 +8,14 @@ import XCTest
 
 @MainActor
 final class PreferencesSearchCatalogTests: XCTestCase {
+  func testClipboardUploadShortcutIsSearchableInBothLanguages() {
+    for query in ["剪贴板 上传", "上传 快捷键", "upload clipboard"] {
+      let hit = PreferencesSearchCatalog.search(query).first
+      XCTAssertEqual(hit?.tab, .shortcuts)
+      XCTAssertEqual(hit?.settingTitle, L10n.Actions.uploadClipboard)
+    }
+  }
+
   func testPNGCompressionSearchLinksToScreenshotFormat() {
     for query in ["PNG 压缩", "深度压缩", "lossless png", "deep compression"] {
       let hit = PreferencesSearchCatalog.search(query).first
