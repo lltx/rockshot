@@ -55,6 +55,17 @@ final class ScreenshotPresetAutoApplier {
     )
   }
 
+  /// Only defer PNG compression if the preset will actually replace the captured image.
+  func willRenderDefaultPreset(forImageSize size: CGSize) -> Bool {
+    guard let preset = resolvedPreset(from: preset(id: nil), forImageSize: size) else { return false }
+    return Self.defaultPresetChangesCanvas(preset.payload)
+  }
+
+  private static func shouldCompressPNG(for url: URL) -> Bool {
+    url.pathExtension.lowercased() == "png"
+      && UserDefaults.standard.bool(forKey: PreferencesKeys.screenshotPNGCompression)
+  }
+
   /// Returns `true` when post-capture auto-apply will add a non-empty canvas backdrop
   /// (gradient, solid color, wallpaper, or blurred). Used by window captures to omit
   /// macOS's native drop shadow so the beautify engine owns padding, corners, and shadow.
@@ -98,11 +109,7 @@ final class ScreenshotPresetAutoApplier {
   /// redundant disk read + PNG decode), renders canvas effects & encodes off `@MainActor`,
   /// and caches the rendered result back in RAM for instant clipboard copy & Annotate open.
   func applyDefaultPresetIfNeededAsync(to url: URL) async -> AnnotationSessionData? {
-    let savedDefaultPreset: AnnotateCanvasPreset? = {
-      let presets = presetStore.loadPresets()
-      guard let id = presetStore.loadDefaultPresetId(validating: presets) else { return nil }
-      return presets.first(where: { $0.id == id })
-    }()
+    let savedDefaultPreset = preset(id: nil)
 
     guard savedDefaultPreset != nil || presetStore.autoAppliesRecentBackdrop else {
       return nil
@@ -185,6 +192,7 @@ final class ScreenshotPresetAutoApplier {
       wallpaperScope?.stop()
     }
     let fileExtension = url.pathExtension
+    let compressPNG = Self.shouldCompressPNG(for: url)
     let renderResult: (cgImage: CGImage, scale: CGFloat, encodedData: Data)? = await Task.detached(priority: .userInitiated) {
       let resolvedWallpaperCGImage = wallpaperTarget.flatMap {
         AnnotateExporter.cachedWallpaperCGImage(at: $0.url, blurSpec: $0.blurSpec)
@@ -199,7 +207,8 @@ final class ScreenshotPresetAutoApplier {
       let renderedData = AnnotateExporter.imageData(
         from: rendered.image,
         scale: rendered.scale,
-        for: fileExtension
+        for: fileExtension,
+        compressPNG: compressPNG
       ) else {
         return nil
       }
@@ -352,8 +361,9 @@ final class ScreenshotPresetAutoApplier {
       return nil
     }
 
+    let compressPNG = Self.shouldCompressPNG(for: url)
     guard let renderedImage = AnnotateExporter.renderCanvasEffects(sourceImage: sourceImage, effects: effects),
-          let renderedData = AnnotateExporter.imageData(from: renderedImage, for: url.pathExtension) else {
+          let renderedData = AnnotateExporter.imageData(from: renderedImage, for: url.pathExtension, compressPNG: compressPNG) else {
       DiagnosticLogger.shared.log(
         .error,
         .annotate,
@@ -418,8 +428,9 @@ final class ScreenshotPresetAutoApplier {
       throw AutomationStepError.noFile
     }
     let effects = preset.payload.canvasEffects
+    let compressPNG = Self.shouldCompressPNG(for: destination)
     guard let renderedImage = AnnotateExporter.renderCanvasEffects(sourceImage: sourceImage, effects: effects),
-          let renderedData = AnnotateExporter.imageData(from: renderedImage, for: destination.pathExtension)
+          let renderedData = AnnotateExporter.imageData(from: renderedImage, for: destination.pathExtension, compressPNG: compressPNG)
     else {
       throw AutomationStepError.renderFailed
     }

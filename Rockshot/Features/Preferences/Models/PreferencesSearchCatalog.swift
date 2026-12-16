@@ -200,6 +200,15 @@ enum PreferencesSearchCatalog {
         keywords: ["截图", "录屏", "格式", "png", "jpg", "webp", "滚动截图", "桌面图标", "gif", "摄像头", "麦克风", "capture", "screenshot", "recording", "scrolling"]
       ),
       PreferencesSearchItem(
+        id: "capture.pngCompression",
+        title: L10n.PreferencesShell.pngCompressionTitle,
+        subtitle: CaptureType.screenshot.displayName,
+        tab: .capture,
+        pane: "screenshot",
+        settingTitle: L10n.PreferencesCapture.imageFormatTitle,
+        keywords: ["截图", "压缩", "无损", "深度压缩", "图片大小", "png", "lossless", "deep compression", "screenshot"]
+      ),
+      PreferencesSearchItem(
         id: "capture.includeOwnApp.screenshots",
         title: L10n.PreferencesCapture.includeInScreenshotsTitle,
         subtitle: CaptureType.screenshot.displayName,

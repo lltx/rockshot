@@ -150,7 +150,7 @@ final class RockshotPermissionCenter: ObservableObject {
     }
     guard pollTimer == nil else { return }
     let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
-      MainActor.assumeIsolated { _ = Task { await self?.refresh() } }
+      Task { @MainActor in await self?.refresh() }
     }
     RunLoop.main.add(timer, forMode: .common)
     pollTimer = timer

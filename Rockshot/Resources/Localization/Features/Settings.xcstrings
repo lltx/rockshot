@@ -10907,6 +10907,54 @@
         }
       }
     },
+    "preferences-general.shell.png-compression-description": {
+      "comment": "Explains the trade-off when compressing PNG screenshots",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress PNG screenshots without losing image quality or transparency. Large screenshots may take longer to save."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无损压缩 PNG 截图，保留原始分辨率和透明度。保存大图可能需要更长时间。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無損壓縮 PNG 截圖，保留原始解析度與透明度。儲存大圖可能需要較長時間。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.png-compression-title": {
+      "comment": "Screenshot setting for additional lossless PNG compression",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep PNG compression"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG 深度压缩"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG 深度壓縮"
+          }
+        }
+      }
+    },
     "preferences-general.shell.summary.annotate": {
       "comment": "Fold block summary",
       "extractionState": "manual",

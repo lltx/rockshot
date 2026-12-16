@@ -80,6 +80,7 @@ enum PreferencesKeys {
 
   // Screenshot
   static let screenshotFormat = "screenshot.format"
+  nonisolated static let screenshotPNGCompression = "screenshot.pngCompression"
   nonisolated static let screenshotLossyQuality = "screenshot.lossyQuality"
   /// Area capture workflow style (`AreaSelectionStyleOption` rawValue: floating capsule toolbar vs instant capture).
   nonisolated static let screenshotAreaSelectionStyle = "screenshot.areaSelectionStyle"

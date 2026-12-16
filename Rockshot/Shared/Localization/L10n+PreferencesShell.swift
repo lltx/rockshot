@@ -5,7 +5,7 @@
 /**
  * [INPUT]: 依赖 L10n.string / L10n.format；键归 Settings.xcstrings（前缀 preferences-general.）
  * [OUTPUT]: 对外提供 L10n.PreferencesShell
- * [POS]: 设置窗口的分区名、折叠块说明、云上传路径提示与关于页文案。
+ * [POS]: 设置窗口的分区名、截图压缩、折叠块说明、云上传路径提示，以及关于页的更新状态、二维码与链接。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -18,6 +18,20 @@ extension L10n {
         "preferences-general.shell.capture-section",
         defaultValue: "Capture",
         comment: "Settings sidebar: capture section"
+      )
+    }
+    static var pngCompressionTitle: String {
+      string(
+        "preferences-general.shell.png-compression-title",
+        defaultValue: "Deep PNG compression",
+        comment: "Screenshot setting for additional lossless PNG compression"
+      )
+    }
+    static var pngCompressionDescription: String {
+      string(
+        "preferences-general.shell.png-compression-description",
+        defaultValue: "Compress PNG screenshots without losing image quality or transparency. Large screenshots may take longer to save.",
+        comment: "Explains the trade-off when compressing PNG screenshots"
       )
     }
     static var aiSection: String {
