@@ -11123,6 +11123,222 @@
         }
       }
     },
+    "preferences-general.shell.upload-path.default": {
+      "comment": "Cloud upload path default",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave blank to keep the current naming style. Use / to separate folders."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空沿用原来的命名方式。用 / 分隔文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空沿用原來的命名方式。用 / 分隔資料夾。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.expiry": {
+      "comment": "Cloud upload path expiry",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiring files go under rockshot/. Choose Permanent to start at the bucket root."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动过期的文件会保存在 rockshot/ 下。选择「永久」可从存储桶根目录开始。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動過期的檔案會儲存在 rockshot/ 下。選擇「永久」可從儲存桶根目錄開始。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.invalid": {
+      "comment": "Cloud upload path invalid",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a relative path including the file name. Avoid empty folders, . and .. segments."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请填写包含文件名的相对路径。目录名不能为空，也不能用 . 或 ..。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請填寫包含檔名的相對路徑。目錄名稱不能空白，也不能用 . 或 ..。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.invalid-variable": {
+      "comment": "Cloud upload path invalid-variable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the braces and choose a supported variable from the menu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查大括号，或从「变量」菜单选择支持的变量。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查大括號，或從「變數」選單選擇支援的變數。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.overwrite": {
+      "comment": "Cloud upload path overwrite",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading to the same path overwrites the file. Add {random} to avoid collisions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一路径的文件会被覆盖。可加入 {random} 避免重名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同路徑的檔案會被覆寫。可加入 {random} 避免重名。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.title": {
+      "comment": "Cloud upload path title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Path"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存路径"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存路徑"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.too-long": {
+      "comment": "Cloud upload path too-long",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The full upload path exceeds 1,024 bytes. Shorten the path or file name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存路径超过 1,024 字节，请缩短路径或文件名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存路徑超過 1,024 位元組，請縮短路徑或檔名。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.usage": {
+      "comment": "Cloud upload path usage",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage stats only count files under rockshot/."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量统计只包含 rockshot/ 下的文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量統計只包含 rockshot/ 下的檔案。"
+          }
+        }
+      }
+    },
+    "preferences-general.shell.upload-path.variables": {
+      "comment": "Cloud upload path variables",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variables"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "变量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變數"
+          }
+        }
+      }
+    },
     "preferences-general.shell.update-available": {
       "comment": "Sidebar dot accessibility label",
       "extractionState": "manual",

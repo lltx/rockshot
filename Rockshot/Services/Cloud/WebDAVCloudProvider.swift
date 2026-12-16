@@ -3,7 +3,7 @@
 //  Rockshot
 //
 /**
- * [INPUT]: 依赖 Foundation（URLSession）、CloudProvider 与 CloudConfiguration。
+ * [INPUT]: 依赖 Foundation（URLSession）、CloudProvider、CloudConfiguration 与 CloudUploadPathTemplate。
  * [OUTPUT]: 提供 WebDAVCloudProvider 与 WebDAVPreset（实现标准 WebDAV PROPFIND 校验、MKCOL 建目录、PUT 上传、DELETE 删除与公网外链拼接）。
  * [POS]: Services/Cloud 的原生 WebDAV 云存储实现，兼容坚果云、Alist、群晖/威联通 NAS 与 Nextcloud。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -53,21 +53,23 @@ final class WebDAVCloudProvider: CloudProvider {
 
   private let endpointURL: URL
   private let remoteDirectory: String
+  private let uploadPath: CloudUploadPathTemplate?
   private let publicBaseURL: URL?
   private let username: String
   private let password: String
-  private let session: URLSession
+  private let session: URLSessionProtocol
 
   init(
     config: CloudConfiguration,
     username: String,
     password: String,
-    session: URLSession = .shared
+    session: URLSessionProtocol = URLSession.shared
   ) {
     let rawEndpoint = (config.endpoint ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let normalizedEndpoint = rawEndpoint.hasSuffix("/") ? rawEndpoint : rawEndpoint + "/"
     self.endpointURL = URL(string: normalizedEndpoint) ?? URL(string: "https://invalid.webdav.local/")!
     self.remoteDirectory = Self.normalizeDirectory(config.bucket)
+    self.uploadPath = config.uploadPath
     if let rawPublic = config.customDomain?.trimmingCharacters(in: .whitespacesAndNewlines),
        !rawPublic.isEmpty {
       let normalized = rawPublic.hasSuffix("/") ? rawPublic : rawPublic + "/"
@@ -145,8 +147,10 @@ final class WebDAVCloudProvider: CloudProvider {
     guard FileManager.default.fileExists(atPath: fileURL.path) else {
       throw CloudError.fileNotFound(fileURL)
     }
+    let key = try existingKey
+      ?? uploadPath?.render(fileName: fileURL.lastPathComponent, contentType: contentType)
+      ?? makeObjectKey(for: fileURL)
     let data = try Data(contentsOf: fileURL)
-    let key = existingKey ?? makeObjectKey(for: fileURL)
 
     try? await ensureRemoteDirectoryExists(forKey: key)
     progress(0.15)

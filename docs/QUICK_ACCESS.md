@@ -35,7 +35,7 @@ Default slots (`QuickAccessActionSlot.defaultAssignments`): centerTop copy, cent
 | `dismiss` | Card removed; temp file deleted unless a history record exists or the general pasteboard still references the file (#234 paste-integrity guard) |
 | `delete` | Removes history record + annotation sidecar, deletes temp or trashes saved file, deletes recording metadata for videos |
 | `edit` | Opens Annotate (screenshots) or Video Editor (video/GIF); pauses countdown. Video Editor restores its persisted cut/zoom/speed recipe when available. Editor Save commits to the current file and leaves a temporary card available for this card's later Save action |
-| `uploadToCloud` | Runs the `upload` + `copyLink(url)` steps through `QuickAccessActionPerformer` (`CloudShareService.upload(fileURL:replacingKey:)`): sets the card's cloud link, copies the public link, deletes the old key on re-upload; gated by `CloudManager.isConfigured` |
+| `uploadToCloud` | When `CloudManager.isConfigured`, `QuickAccessActionPerformer` runs `upload` + `copyLink(url)` to update and copy the card's link. It passes the previous key and URL to `CloudShareService.upload(fileURL:replacing:)` for [re-upload cleanup](CLOUD.md#upload-paths). |
 | `pinToScreen` | Opens always-on-top pin window (screenshots only) |
 | `collapseToEdge` | Tucks the card into the screen edge as a peek (see [Collapse to Edge](#collapse-to-edge-591)); non-destructive, also assignable as a swipe action (collapses from either direction) |
 

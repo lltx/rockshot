@@ -29,7 +29,7 @@ nonisolated enum CloudProviderType: String, Codable, CaseIterable {
     }
   }
 
-  /// Providers that can't write bucket lifecycle rules, list usage, or name objects.
+  /// Providers that support bucket lifecycle rules and usage stats.
   /// imgbb sets expiration per upload instead; Google Drive, WebDAV and custom uploaders have none at all.
   var usesObjectStorage: Bool {
     switch self {
@@ -37,6 +37,8 @@ nonisolated enum CloudProviderType: String, Codable, CaseIterable {
     case .webDAV, .googleDrive, .imgbb, .customHTTP: return false
     }
   }
+
+  var supportsUploadPath: Bool { usesObjectStorage || self == .webDAV }
 
   /// False for providers that store nothing in the Keychain (custom uploaders keep their
   /// definitions in UserDefaults and their secrets in the automation secret store).
@@ -64,6 +66,24 @@ struct CloudUploadResult {
   let uploadedAt: Date
   /// Web page that deletes the upload, for providers with no delete API (imgbb).
   var deleteURL: URL? = nil
+}
+
+/// Keep the original link with its key so a change of destination cannot redirect cleanup.
+struct CloudUploadLocation: Equatable {
+  let key: String
+  let publicURL: URL
+
+  init?(key: String?, publicURL: URL?) {
+    guard let key, !key.isEmpty, let publicURL else { return nil }
+    self.key = key
+    self.publicURL = publicURL
+  }
+
+  func shouldDelete(after upload: CloudUploadResult, using provider: CloudProvider) -> Bool {
+    provider.providerType.supportsRemoteDelete
+      && key != upload.key
+      && publicURL == provider.generatePublicURL(for: key)
+  }
 }
 
 // MARK: - Cloud Provider Protocol

@@ -20,10 +20,10 @@ import Foundation
 final class QuickAccessActionPerformer {
   static let shared = QuickAccessActionPerformer()
 
-  private let makeEnvironment: (_ replacingCloudKey: String?) -> AutomationRunEnvironment
+  private let makeEnvironment: (CloudUploadLocation?) -> AutomationRunEnvironment
 
-  init(environment: ((_ replacingCloudKey: String?) -> AutomationRunEnvironment)? = nil) {
-    makeEnvironment = environment ?? { QuickAccessActionEnvironment(replacingCloudKey: $0) }
+  init(environment: ((CloudUploadLocation?) -> AutomationRunEnvironment)? = nil) {
+    makeEnvironment = environment ?? { QuickAccessActionEnvironment(replacing: $0) }
   }
 
   /// Copies the item: its cloud link when it has one, else the file (image
@@ -77,7 +77,7 @@ final class QuickAccessActionPerformer {
   /// card's cloud link and copies the URL.
   @discardableResult
   func upload(_ item: QuickAccessItem) async throws -> CloudUploadResult {
-    let environment = makeEnvironment(item.cloudKey)
+    let environment = makeEnvironment(CloudUploadLocation(key: item.cloudKey, publicURL: item.cloudURL))
     var state = makeState(for: item)
     try await UploadStepHandler().run(
       .upload(AutomationUploadConfig()),
@@ -125,14 +125,14 @@ final class QuickAccessActionPerformer {
 /// Live services; a re-upload replaces the card's previous cloud object.
 @MainActor
 private final class QuickAccessActionEnvironment: LiveAutomationRunEnvironment {
-  private let replacingCloudKey: String?
+  private let previous: CloudUploadLocation?
 
-  init(replacingCloudKey: String?) {
-    self.replacingCloudKey = replacingCloudKey
+  init(replacing previous: CloudUploadLocation?) {
+    self.previous = previous
     super.init()
   }
 
   override func upload(_ url: URL) async throws -> CloudUploadResult {
-    try await CloudShareService.shared.upload(fileURL: url, replacingKey: replacingCloudKey)
+    try await CloudShareService.shared.upload(fileURL: url, replacing: previous)
   }
 }

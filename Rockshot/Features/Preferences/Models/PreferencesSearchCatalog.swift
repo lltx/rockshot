@@ -353,7 +353,7 @@ enum PreferencesSearchCatalog {
         tab: .cloud,
         pane: nil,
         settingTitle: nil,
-        keywords: ["云", "云存储", "上传", "图床", "s3", "r2", "cloudflare", "aws", "google drive", "imgbb", "cloud", "upload"]
+        keywords: ["云", "云存储", "上传", "图床", "保存路径", "上传路径", "路径模板", "s3", "r2", "cloudflare", "aws", "webdav", "google drive", "imgbb", "cloud", "upload", "save path", "upload path"]
       ),
       PreferencesSearchItem(
         id: "automations.section",

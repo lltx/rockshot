@@ -105,6 +105,107 @@ final class RockshotConfigurationImporterTests: XCTestCase {
     XCTAssertNil(defaults.string(forKey: PreferencesKeys.cloudShareLinkStyle))
   }
 
+  func testCloudUploadPathRoundTripsAndRejectsInvalidChanges() throws {
+    let defaults = UserDefaultsFactory.make()
+    func apply(_ path: String) -> RockshotConfigurationImportResult {
+      RockshotConfigurationImporter.importTOML(
+        """
+        schema_version = 1
+        [cloud]
+        upload_path_template = "\(path)"
+        """,
+        defaults: defaults
+      )
+    }
+    let pattern = CloudUploadPathTemplate.example
+    XCTAssertFalse(apply(pattern).hasErrors)
+    let document = try SimpleTOMLParser.parse(RockshotConfigurationExporter.exportTOML(defaults: defaults))
+    XCTAssertEqual(document.value(at: "cloud", "upload_path_template")?.stringValue, pattern)
+    for invalid in ["{unknown}", "../{filename}", String(repeating: "a", count: 1024)] {
+      XCTAssertTrue(apply(invalid).hasErrors)
+      XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate), pattern)
+    }
+    XCTAssertFalse(apply("").hasErrors)
+    XCTAssertNil(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate))
+    XCTAssertFalse(apply(pattern).hasErrors)
+    CloudManager.clearConfigurationDefaults(defaults)
+    XCTAssertNil(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate))
+  }
+
+  func testCloudExpiryChangeValidatesStoredTemplateBeforeApplyingAnyChanges() {
+    let defaults = UserDefaultsFactory.make()
+    let pattern = String(repeating: "a", count: 1018)
+    defaults.set("aws_s3", forKey: PreferencesKeys.cloudProviderType)
+    defaults.set("permanent", forKey: PreferencesKeys.cloudExpireTime)
+    defaults.set(pattern, forKey: PreferencesKeys.cloudUploadPathTemplate)
+
+    let rejected = RockshotConfigurationImporter.importTOML(
+      """
+      [cloud]
+      expire_time = "7d"
+      share_link_style = "short"
+      """, defaults: defaults
+    )
+    XCTAssertTrue(rejected.hasErrors)
+    XCTAssertEqual(rejected.appliedChangeCount, 0)
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudExpireTime), "permanent")
+    XCTAssertNil(defaults.string(forKey: PreferencesKeys.cloudShareLinkStyle))
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate), pattern)
+
+    let cleared = RockshotConfigurationImporter.importTOML(
+      """
+      [cloud]
+      expire_time = "7d"
+      upload_path_template = ""
+      """, defaults: defaults
+    )
+    XCTAssertFalse(cleared.hasErrors)
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudExpireTime), "7d")
+    XCTAssertNil(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate))
+  }
+
+  func testCloudDirectoryAndProviderChangesValidateTheCombinedWebDAVPath() {
+    let defaults = UserDefaultsFactory.make()
+    defaults.set("webdav", forKey: PreferencesKeys.cloudProviderType)
+    defaults.set("photos", forKey: PreferencesKeys.cloudBucket)
+    defaults.set("{filename}{.suffix}", forKey: PreferencesKeys.cloudUploadPathTemplate)
+
+    for field in ["bucket", "folder_name"] {
+      let result = RockshotConfigurationImporter.importTOML(
+        "[cloud]\n\(field) = \"a/../b\"", defaults: defaults
+      )
+      XCTAssertTrue(result.hasErrors, field)
+      XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudBucket), "photos")
+    }
+
+    let moved = RockshotConfigurationImporter.importTOML("[cloud]\nbucket = \"new/photos\"", defaults: defaults)
+    XCTAssertFalse(moved.hasErrors)
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudBucket), "new/photos")
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate), "{filename}{.suffix}")
+
+    defaults.set("aws_s3", forKey: PreferencesKeys.cloudProviderType)
+    defaults.set("a//b", forKey: PreferencesKeys.cloudBucket)
+    let switched = RockshotConfigurationImporter.importTOML("[cloud]\nprovider = \"webdav\"", defaults: defaults)
+    XCTAssertTrue(switched.hasErrors)
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudProviderType), "aws_s3")
+  }
+
+  func testUnsupportedProviderDoesNotSilentlyDiscardAPathTemplate() {
+    let defaults = UserDefaultsFactory.make()
+    defaults.set("aws_s3", forKey: PreferencesKeys.cloudProviderType)
+    defaults.set("{filename}", forKey: PreferencesKeys.cloudUploadPathTemplate)
+    let result = RockshotConfigurationImporter.importTOML(
+      """
+      [cloud]
+      provider = "imgbb"
+      upload_path_template = "{bad}"
+      """, defaults: defaults
+    )
+    XCTAssertTrue(result.hasErrors)
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudProviderType), "aws_s3")
+    XCTAssertEqual(defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate), "{filename}")
+  }
+
   func testImportAppliesRecordingMaxResolution() {
     let defaults = UserDefaultsFactory.make()
     let source = """

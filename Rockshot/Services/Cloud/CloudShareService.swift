@@ -17,24 +17,11 @@ final class CloudShareService {
     CloudManager.shared.isConfigured
   }
 
-  /// Uploads `fileURL` under a fresh key (a new URL sidesteps CDN caches). When
-  /// `replacingKey` is set, that older object is deleted in the background.
-  func upload(fileURL: URL, replacingKey oldKey: String? = nil) async throws -> CloudUploadResult {
+  func upload(fileURL: URL, replacing previous: CloudUploadLocation? = nil) async throws -> CloudUploadResult {
     let fileAccess = SandboxFileAccessManager.shared.beginAccessingURL(fileURL)
     defer { fileAccess.stop() }
 
-    let result = try await CloudManager.shared.upload(fileURL: fileURL)
-
-    if let oldKey {
-      Task.detached(priority: .utility) {
-        do {
-          try await CloudManager.shared.deleteByKey(key: oldKey)
-        } catch {
-          DiagnosticLogger.shared.logError(.cloud, error, "Replaced cloud object cleanup failed")
-        }
-      }
-    }
-    return result
+    return try await CloudManager.shared.upload(fileURL: fileURL, replacing: previous)
   }
 
   /// Clipboard text for an uploaded file.

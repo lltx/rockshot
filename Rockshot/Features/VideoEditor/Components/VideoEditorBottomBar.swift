@@ -3,7 +3,7 @@
 //  Rockshot
 //
 /**
- * [INPUT]: 依赖 SwiftUI、VideoEditorState、CloudShareService、ClipboardHelper、QuickAccessManager 与 SoundManager。
+ * [INPUT]: 依赖 SwiftUI、VideoEditorState、CloudManager、CloudUploadLocation、ClipboardHelper、QuickAccessManager 与 SoundManager。
  * [OUTPUT]: 提供 VideoEditorBottomBar（取消、云端上传并复制链接、导出转换主操作栏）。
  * [POS]: VideoEditor/Components 的底栏操作组件，与 VideoEditorWindowController 协同管理导出状态与云端链接同步。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -174,7 +174,8 @@ struct VideoEditorBottomBar: View {
     isCloudUploading = true
     cloudUploadProgress = 0
     let uploadStartTime = Date()
-    let oldCloudKey = overwrite ? nil : state.cloudKey // If not overwriting, save old key for cleanup
+    let uploadKey = overwrite ? state.cloudKey : nil
+    let previous = overwrite ? nil : CloudUploadLocation(key: state.cloudKey, publicURL: state.cloudURL)
 
     // Animate progress to 80% quickly to show activity
     withAnimation(.easeOut(duration: 0.4)) {
@@ -186,20 +187,7 @@ struct VideoEditorBottomBar: View {
         let fileAccess = SandboxFileAccessManager.shared.beginAccessingURL(sourceURL)
         defer { fileAccess.stop() }
 
-        // Use old key if overwriting to replace the object, otherwise upload with fresh key
-        let uploadKey = overwrite ? state.cloudKey : nil
-        let result = try await cloudManager.upload(fileURL: sourceURL, existingKey: uploadKey)
-
-        // Delete old cloud file if we generated a fresh one and had a previous one
-        if let oldKey = oldCloudKey {
-          Task.detached(priority: .utility) {
-            do {
-              try await CloudManager.shared.deleteByKey(key: oldKey)
-            } catch {
-              DiagnosticLogger.shared.logError(.cloud, error, "Video editor old cloud object cleanup failed")
-            }
-          }
-        }
+        let result = try await cloudManager.upload(fileURL: sourceURL, existingKey: uploadKey, replacing: previous)
 
         // Store cloud URL and key on state
         state.cloudURL = result.publicURL

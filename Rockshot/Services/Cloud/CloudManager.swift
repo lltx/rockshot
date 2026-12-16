@@ -78,6 +78,8 @@ final class CloudManager: ObservableObject {
     secretKey: String,
     googleRefreshToken: String? = nil
   ) throws {
+    let uploadPath = config.uploadPath
+    _ = try uploadPath?.preview()
     DiagnosticLogger.shared.log(
       .info,
       .cloud,
@@ -109,6 +111,7 @@ final class CloudManager: ObservableObject {
     defaults.set(usesObjectStorage ? config.region : "", forKey: PreferencesKeys.cloudRegion)
     defaults.set(usesEndpointFields ? (config.endpoint ?? "") : "", forKey: PreferencesKeys.cloudEndpoint)
     defaults.set(usesEndpointFields ? (config.customDomain ?? "") : "", forKey: PreferencesKeys.cloudCustomDomain)
+    defaults.set(uploadPath?.pattern, forKey: PreferencesKeys.cloudUploadPathTemplate)
     defaults.set(finalExpireTime.rawValue, forKey: PreferencesKeys.cloudExpireTime)
     defaults.set(true, forKey: PreferencesKeys.cloudConfigured)
 
@@ -122,7 +125,8 @@ final class CloudManager: ObservableObject {
       region: usesObjectStorage ? config.region : "",
       endpoint: usesEndpointFields ? config.endpoint : nil,
       customDomain: usesEndpointFields ? config.customDomain : nil,
-      expireTime: finalExpireTime
+      expireTime: finalExpireTime,
+      uploadPathTemplate: uploadPath?.pattern
     )
     cachedConfiguration = finalConfig
     cachedMaskedAccessKey = config.providerType.usesCloudCredentials
@@ -286,7 +290,8 @@ final class CloudManager: ObservableObject {
       region: region,
       endpoint: (endpoint?.isEmpty ?? true) ? nil : endpoint,
       customDomain: (customDomain?.isEmpty ?? true) ? nil : customDomain,
-      expireTime: expireTime
+      expireTime: expireTime,
+      uploadPathTemplate: type.supportsUploadPath ? defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate) : nil
     )
   }
 
@@ -448,6 +453,7 @@ final class CloudManager: ObservableObject {
     defaults.removeObject(forKey: PreferencesKeys.cloudRegion)
     defaults.removeObject(forKey: PreferencesKeys.cloudEndpoint)
     defaults.removeObject(forKey: PreferencesKeys.cloudCustomDomain)
+    defaults.removeObject(forKey: PreferencesKeys.cloudUploadPathTemplate)
     defaults.removeObject(forKey: PreferencesKeys.cloudExpireTime)
     defaults.removeObject(forKey: PreferencesKeys.cloudShareLinkStyle)
     defaults.removeObject(forKey: PreferencesKeys.cloudCustomUploaderID)
@@ -705,8 +711,10 @@ final class CloudManager: ObservableObject {
 
   /// Upload a file to the configured cloud provider.
   /// Updates `isUploading` and `uploadProgress` for UI binding.
-  /// - Parameter existingKey: If provided, overwrites existing cloud object with same key
-  func upload(fileURL: URL, existingKey: String? = nil) async throws -> CloudUploadResult {
+  /// An explicit overwrite keeps the key. Otherwise a replaced object can be cleaned up after success.
+  func upload(
+    fileURL: URL, existingKey: String? = nil, replacing previous: CloudUploadLocation? = nil
+  ) async throws -> CloudUploadResult {
     guard let provider = createProvider(),
       let config = loadConfiguration()
     else {
@@ -767,7 +775,15 @@ final class CloudManager: ObservableObject {
         contentType: contentType,
         deleteURL: result.deleteURL
       )
-      CloudUploadHistoryStore.shared.add(record)
+      let replaced = CloudUploadHistoryStore.shared.add(record)
+      for id in replaced { cleanupThumbnail(recordId: id) }
+
+      // Keep the provider that completed this upload, even if the user changes settings.
+      if let previous, previous.shouldDelete(after: result, using: provider) {
+        Task(priority: .utility) {
+          await deleteReplacedObject(previous, using: provider)
+        }
+      }
 
       // Generate thumbnail for image or video uploads
       if contentType.hasPrefix("image/") {
@@ -856,33 +872,16 @@ final class CloudManager: ObservableObject {
     }
   }
 
-  /// Delete a cloud object by key only.
-  /// Also removes the matching record from upload history.
-  /// Used for background cleanup when re-uploading with a new key.
-  func deleteByKey(key: String) async throws {
-    guard let provider = createProvider() else {
-      DiagnosticLogger.shared.log(.warning, .cloud, "Cloud delete-by-key requested while provider is not configured")
-      throw CloudError.notConfigured
-    }
-    // imgbb and custom uploaders can't delete through an API, so the old upload stays online
-    // after a re-upload. Keep its history row: it holds the only link to the delete page.
-    guard provider.providerType.supportsRemoteDelete else {
-      DiagnosticLogger.shared.log(
-        .info,
-        .cloud,
-        "Cloud delete-by-key skipped; provider has no delete API, history kept",
-        context: ["provider": provider.providerType.rawValue]
-      )
-      return
-    }
+  private func deleteReplacedObject(_ previous: CloudUploadLocation, using provider: CloudProvider) async {
     do {
-      try await provider.delete(key: key)
-      CloudUploadHistoryStore.shared.removeByKey(key)
-      logger.info("Deleted old cloud object: \(key)")
-      DiagnosticLogger.shared.log(.info, .cloud, "Cloud delete-by-key completed")
+      try await provider.delete(key: previous.key)
+      let removed = CloudUploadHistoryStore.shared.removeMatching(
+        key: previous.key, providerType: provider.providerType, publicURL: previous.publicURL
+      )
+      for id in removed { cleanupThumbnail(recordId: id) }
+      DiagnosticLogger.shared.log(.info, .cloud, "Replaced cloud object cleanup completed")
     } catch {
-      DiagnosticLogger.shared.logError(.cloud, error, "Cloud delete-by-key failed")
-      throw error
+      DiagnosticLogger.shared.logError(.cloud, error, "Replaced cloud object cleanup failed")
     }
   }
 
