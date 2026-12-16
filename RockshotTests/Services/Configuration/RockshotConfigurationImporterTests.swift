@@ -245,6 +245,39 @@ final class RockshotConfigurationImporterTests: XCTestCase {
     XCTAssertNil(defaults.object(forKey: PreferencesKeys.screenshotShowCursor))
   }
 
+  func testClipboardUploadShortcutRoundTripDoesNotDisableAnUnassignedRow() throws {
+    let manager = KeyboardShortcutManager.shared
+    let original = manager.shortcut(for: .uploadClipboard)
+    let enabled = manager.isShortcutEnabled(for: .uploadClipboard)
+    let history = manager.shortcut(for: .cloudUploads)
+    manager.beginTemporaryShortcutSuppression()
+    defer {
+      manager.setShortcut(original, for: .uploadClipboard)
+      manager.setShortcutEnabled(enabled, for: .uploadClipboard)
+      manager.endTemporaryShortcutSuppression()
+    }
+    let defaults = UserDefaultsFactory.make()
+    let path = ["shortcuts", "global", "upload_clipboard"]
+    for key in ["U", ""] {
+      let source = """
+      schema_version = 1
+      [shortcuts.global.upload_clipboard]
+      enabled = true
+      key = "\(key)"
+      modifiers = \(key.isEmpty ? "[]" : #"["option", "shift"]"#)
+      """
+      let result = RockshotConfigurationImporter.importTOML(source, defaults: defaults)
+      XCTAssertFalse(result.hasErrors)
+      XCTAssertTrue(manager.isShortcutEnabled(for: .uploadClipboard))
+      XCTAssertEqual(manager.shortcut(for: .uploadClipboard) == nil, key.isEmpty)
+      XCTAssertEqual(manager.shortcut(for: .cloudUploads), history)
+      let document = try SimpleTOMLParser.parse(RockshotConfigurationExporter.exportTOML(defaults: defaults))
+      XCTAssertEqual(document.value(at: path + ["key"])?.stringValue, key)
+      XCTAssertEqual(document.value(at: path + ["enabled"])?.boolValue, true)
+      XCTAssertEqual(document.value(at: path + ["modifiers"])?.stringArrayValue, key.isEmpty ? [] : ["shift", "option"])
+    }
+  }
+
   func testImportRejectsUnknownShortcutModifiers() {
     let defaults = UserDefaultsFactory.make()
     let source = """

@@ -294,6 +294,15 @@ enum PreferencesSearchCatalog {
         keywords: ["快捷键", "热键", "接管", "系统截图", "冲突", "⇧⌘3", "⇧⌘4", "⇧⌘5", "⌘⇧V", "shortcuts", "hotkey", "keybinding"]
       ),
       PreferencesSearchItem(
+        id: "shortcuts.uploadClipboard",
+        title: L10n.Actions.uploadClipboard,
+        subtitle: L10n.Preferences.shortcutsTab,
+        tab: .shortcuts,
+        pane: nil,
+        settingTitle: L10n.Actions.uploadClipboard,
+        keywords: ["剪贴板", "图片", "文件", "上传", "云分享", "快捷键", "clipboard", "upload", "cloud", "shortcut"]
+      ),
+      PreferencesSearchItem(
         id: "shortcuts.translateSelection",
         title: L10n.Translate.selectionTranslateTitle,
         subtitle: L10n.Preferences.shortcutsTab,

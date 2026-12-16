@@ -385,6 +385,7 @@ private extension KeyboardShortcutManager {
     case .measureScreen: setMeasureScreenShortcut(config)
     case .capturePin: setCapturePinShortcut(config)
     case .pinClipboard: setPinClipboardShortcut(config)
+    case .uploadClipboard: setUploadClipboardShortcut(config)
     case .composeBento: setComposeBentoShortcut(config)
     }
   }

@@ -198,7 +198,9 @@ curl -fsSL https://raw.githubusercontent.com/joeseesun/rockshot/master/reset-per
 - 一个快捷键串起完整动作链：内置**快速复制、云端分享、文档截图、发送到 AI、GIF 分享、截图翻译**预设；也可自由拼装「套用样式预设 → 缩放尺寸 → 转换格式 → 剥离 EXIF 元数据 → OCR / 翻译 → 上传云端 → 按 Markdown/HTML 模板复制链接 → 存盘通知」，上传偶发失败时图片照常进剪贴板并在通知里提供一键重试。
 
 ### 12. 上传到你自己的云（BYOC）
-- 仅在你主动点击上传或触发云分享自动化时连接网络，文件**直传你自己的 AWS S3、Cloudflare R2、Google Drive 或 imgbb**，绝不经过任何 Rockshot 中转服务器；所有 Access Key 与 OAuth 令牌仅存于 macOS 系统钥匙串（Keychain）。
+- 在「高级 → 云」配置服务后，前往「键盘快捷键 → 常用全局快捷键」，为「上传剪贴板中的图片或文件」录入组合键。这个快捷键默认留空。
+- 复制图片或在访达里复制文件，按下组合键即可上传。上传完成后，分享链接会复制到剪贴板，每个文件一行。如果期间又复制了其他内容，可以从提示中点「复制链接」。
+- 仅在你主动上传或触发云分享自动化时连接网络，文件**直传你自己的 AWS S3、Cloudflare R2、Google Drive 或 imgbb**，绝不经过任何 Rockshot 中转服务器。所有 Access Key 与 OAuth 令牌仅存于 macOS 系统钥匙串（Keychain）。
 
 ### 13. 丝滑增量自动更新与配置漫游
 - **无打扰增量升级**：基于 Sparkle 2 + EdDSA 签名校验，支持后台静默拉取 `.delta` 二进制差分包（日常小版本升级仅数 MB），绝不在你工作时强抢菜单栏焦点；升级重启后通过轻量胶囊提示展示**内置版本更新说明**。
@@ -401,6 +403,7 @@ Or install manually:
 
 ### 11. Automations & 12. Bring-Your-Own-Cloud Uploads
 - Chain capture, style preset, resize, format conversion, metadata stripping, OCR/translation, cloud upload, and templated link copying behind a single shortcut.
+- Assign **Upload Clipboard Image or Files** in Keyboard Shortcuts. Copy an image or files in Finder, then press your shortcut to upload and copy the share links, one per line. The shortcut is unassigned by default.
 - Direct, relay-free uploads to **AWS S3, Cloudflare R2, Google Drive, or imgbb** with credentials stored strictly in the macOS Keychain.
 
 ### 13. Headless `rockshot` CLI & Automated Tutorial Generation

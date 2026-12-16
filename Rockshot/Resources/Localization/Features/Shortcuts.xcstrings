@@ -2295,13 +2295,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only these 8 high-frequency global shortcuts (⌘⇧1–7 & ⌘⇧V) are enabled by default to avoid conflicting with other apps."
+            "value": "Assign a shortcut to upload from the clipboard. It starts unassigned to prevent accidental uploads."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "默认仅启用 8 个高频全局快捷键（⌘⇧1–7 与 ⌘⇧V），其他辅助动作默认留空，避免抢占其他软件快捷键。"
+            "value": "为避免误传，剪贴板上传默认不绑定快捷键。点击「未设置」即可录入组合键。"
           }
         }
       }
@@ -5942,6 +5942,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "工具快速鍵"
+          }
+        }
+      }
+    },
+    "preferences-shortcuts.upload-clipboard-description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload a copied image or files to your configured cloud storage and copy the share links, one per line."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーした画像やファイルを設定済みのクラウドにアップロードし、共有リンクを1行ずつコピーします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사한 이미지나 파일을 설정한 클라우드에 업로드하고 공유 링크를 한 줄에 하나씩 복사합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将复制的图片或文件上传到已配置的云存储，并复制分享链接。多个链接每行一个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將複製的圖片或檔案上傳到已設定的雲端儲存空間，並複製分享連結。多個連結每行一個。"
           }
         }
       }

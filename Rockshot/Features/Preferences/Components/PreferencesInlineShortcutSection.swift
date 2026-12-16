@@ -41,6 +41,7 @@ extension GlobalShortcutKind {
     case .annotate: L10n.PreferencesShortcuts.openAnnotateDescription
     case .videoEditor: L10n.PreferencesShortcuts.openVideoEditorDescription
     case .cloudUploads: L10n.PreferencesShortcuts.cloudUploadsDescription
+    case .uploadClipboard: L10n.PreferencesShortcuts.uploadClipboardDescription
     case .pickColor: L10n.PreferencesShortcuts.pickColorDescription
     case .measureScreen: L10n.PreferencesShortcuts.measureScreenDescription
     case .shortcutList: L10n.PreferencesShortcuts.shortcutListDescription

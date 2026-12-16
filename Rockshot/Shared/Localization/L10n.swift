@@ -920,6 +920,13 @@ nonisolated enum L10n {
         comment: "Action title for capturing a region and pinning it directly to the desktop"
       )
     }
+    static var uploadClipboard: String {
+      string(
+        "action.upload-clipboard",
+        defaultValue: "Upload Clipboard Image or Files",
+        comment: "Global shortcut for uploading copied images or files to cloud storage"
+      )
+    }
     static var pinClipboard: String {
       string(
         "action.pin-clipboard",
@@ -6419,6 +6426,13 @@ nonisolated enum L10n {
         comment: "Description for capture and pin to screen shortcut"
       )
     }
+    static var uploadClipboardDescription: String {
+      string(
+        "preferences-shortcuts.upload-clipboard-description",
+        defaultValue: "Upload a copied image or files to your configured cloud storage and copy the share links, one per line.",
+        comment: "Description for the clipboard upload shortcut"
+      )
+    }
     static var pinClipboardDescription: String {
       string(
         "preferences-shortcuts.pin-clipboard-description",
@@ -6845,13 +6859,13 @@ nonisolated enum L10n {
       string(
         "preferences-shortcuts.core-global-section",
         defaultValue: "Essential Global Shortcuts",
-        comment: "Shortcuts preferences section title for the 8 core global shortcuts"
+        comment: "Shortcuts preferences section title for common global shortcuts"
       )
     }
     static var coreGlobalSectionDescription: String {
       string(
         "preferences-shortcuts.core-global-section-description",
-        defaultValue: "Only these 8 high-frequency global shortcuts (⌘⇧1–7 & ⌘⇧V) are enabled by default to avoid conflicting with other apps.",
+        defaultValue: "Assign a shortcut to upload from the clipboard. It starts unassigned to prevent accidental uploads.",
         comment: "Shortcuts preferences section description for the core global shortcuts"
       )
     }
@@ -7788,6 +7802,27 @@ nonisolated enum L10n {
   }
 
   enum CloudOperation {
+    static var clipboardUploadEmpty: String {
+      string(
+        "cloud-operation.clipboard-upload-empty",
+        defaultValue: "Copy an image or a local file first. Folders aren’t supported.",
+        comment: "Shown when there is nothing suitable to upload from the clipboard"
+      )
+    }
+    static var clipboardUploadReady: String {
+      string(
+        "cloud-operation.clipboard-upload-ready",
+        defaultValue: "Upload complete. Your newer clipboard content was kept.",
+        comment: "Upload completed after the user copied something else"
+      )
+    }
+    static var clipboardUploadPartial: String {
+      string(
+        "cloud-operation.clipboard-upload-partial",
+        defaultValue: "Only some files were uploaded. You can copy their links.",
+        comment: "A batch stopped after some uploads succeeded"
+      )
+    }
     static var notConfigured: String {
       string(
         "cloud-operation.not-configured",

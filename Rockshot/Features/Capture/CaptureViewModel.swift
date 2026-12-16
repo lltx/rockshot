@@ -2,7 +2,7 @@
 //  CaptureViewModel.swift
 //  Rockshot
 //
-//  [INPUT]: ScreenCaptureManager、WindowListDisplaySnapshot、AreaSelectionController、CaptureChromeWindowRegistry、PostCaptureActionHandler、TranslationCardManager、OCRService、OCRAnalysisTranscript、OCRResultCardManager
+//  [INPUT]: ScreenCaptureManager、WindowListDisplaySnapshot、AreaSelectionController、CaptureChromeWindowRegistry、PostCaptureActionHandler、TranslationCardManager、OCRService、OCRAnalysisTranscript、OCRResultCardManager、ClipboardUploadService
 //  [OUTPUT]: ImageFormatOption、VideoFormatOption、ScreenCaptureViewModel
 //  [POS]: Features/Capture 的总编排器，协调区域/窗口/全屏/冻结/OCR/滚动截图与录屏入口，松手即时抓取无叠加层与无软件光标快照
 //  [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -500,6 +500,8 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
       capturePin()
     case .pinClipboard:
       pinClipboard()
+    case .uploadClipboard:
+      ClipboardUploadService.shared.uploadFromClipboard()
     case .openBento:
       ComposerWindowController.shared.show(mode: .bento)
     case .captureApplication:
@@ -3092,6 +3094,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
     frozenSession: FrozenAreaCaptureSession,
     sessionID: UUID
   ) {
+    let captureManager = self.captureManager
     let secondaryInputs: [(displayID: CGDirectDisplayID, screenFrame: CGRect, backingScaleFactor: CGFloat, colorSpaceName: CFString?)] =
       NSScreen.screens.compactMap { screen in
         guard let displayID = screen.displayID, displayID != primaryDisplayID else { return nil }
@@ -3103,7 +3106,6 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
         )
       }
     guard !secondaryInputs.isEmpty else { return }
-    let captureManager = self.captureManager
     for input in secondaryInputs {
       let task = Task { @MainActor [weak self] in
         let snapshot = await Task.detached(priority: .userInteractive) {

@@ -2,7 +2,7 @@
 //  KeyboardShortcutManager.swift
 //  Rockshot
 //
-//  Manages global keyboard shortcuts for screen capture
+//  Manages global keyboard shortcuts for capture, clipboard and other tools.
 //
 
 import AppKit
@@ -526,6 +526,7 @@ enum GlobalShortcutKind: String, CaseIterable, Codable {
   case areaAnnotate
   case capturePin
   case pinClipboard
+  case uploadClipboard
   case composeBento
   case activeWindow
   case scrollingCapture
@@ -611,6 +612,8 @@ extension GlobalShortcutKind {
       return L10n.Actions.capturePin
     case .pinClipboard:
       return L10n.Actions.pinClipboard
+    case .uploadClipboard:
+      return L10n.Actions.uploadClipboard
     case .composeBento:
       return L10n.Composer.openBento
     case .pickColor:
@@ -635,6 +638,7 @@ enum ShortcutAction: Equatable {
   case captureAreaAnnotate
   case capturePin
   case pinClipboard
+  case uploadClipboard
   case openBento
   case captureApplication
   case captureActiveWindow
@@ -677,6 +681,8 @@ extension GlobalShortcutKind {
       self = .capturePin
     case .pinClipboard:
       self = .pinClipboard
+    case .uploadClipboard:
+      self = .uploadClipboard
     case .openBento:
       self = .composeBento
     case .captureActiveWindow:
@@ -774,6 +780,7 @@ final class KeyboardShortcutManager {
   private(set) var translateSelectionShortcut: ShortcutConfig
   private(set) var capturePinShortcut: ShortcutConfig
   private(set) var pinClipboardShortcut: ShortcutConfig
+  private var uploadClipboardShortcut: ShortcutConfig
   private(set) var composeBentoShortcut: ShortcutConfig
   private(set) var isEnabled: Bool = false
   private var disabledShortcuts: Set<GlobalShortcutKind> = []
@@ -844,6 +851,7 @@ final class KeyboardShortcutManager {
   private var translateSelectionHotkeyRef: EventHotKeyRef?
   private var capturePinHotkeyRef: EventHotKeyRef?
   private var pinClipboardHotkeyRef: EventHotKeyRef?
+  private var uploadClipboardHotkeyRef: EventHotKeyRef?
   private var composeBentoHotkeyRef: EventHotKeyRef?
 
   /// Automation hotkeys: ids are assigned per registration pass, starting above
@@ -887,6 +895,7 @@ final class KeyboardShortcutManager {
     .smartElement,
     .measureScreen,
     .pinClipboard,
+    .uploadClipboard,
     .objectCutout,
   ]
 
@@ -901,6 +910,7 @@ final class KeyboardShortcutManager {
     .areaAnnotate,
     .capturePin,
     .clipboard,
+    .uploadClipboard, // Visible here, but uploading clipboard contents requires an explicit binding.
     .composeBento,
   ]
 
@@ -939,6 +949,7 @@ final class KeyboardShortcutManager {
     case .translateSelection: return .defaultTranslateSelection
     case .capturePin: return .defaultCapturePin
     case .pinClipboard: return .defaultPinClipboard
+    case .uploadClipboard: return ShortcutConfig(keyCode: 0, modifiers: 0)
     case .composeBento: return .defaultComposeBento
     }
   }
@@ -973,6 +984,7 @@ final class KeyboardShortcutManager {
     case .translateSelection: return translateSelectionShortcutKey
     case .capturePin: return capturePinShortcutKey
     case .pinClipboard: return pinClipboardShortcutKey
+    case .uploadClipboard: return uploadClipboardShortcutKey
     case .composeBento: return composeBentoShortcutKey
     }
   }
@@ -1007,11 +1019,12 @@ final class KeyboardShortcutManager {
     case .translateSelection: setTranslateSelectionShortcut(config)
     case .capturePin: setCapturePinShortcut(config)
     case .pinClipboard: setPinClipboardShortcut(config)
+    case .uploadClipboard: setUploadClipboardShortcut(config)
     case .composeBento: setComposeBentoShortcut(config)
     }
   }
 
-  /// Resets every global shortcut to the Occam's razor default set (8 active, 17 unbound).
+  /// Resets every global shortcut, leaving optional bindings unassigned.
   func resetToDefaults() {
     mutateShortcutRegistration {
       disabledShortcuts = []
@@ -1048,6 +1061,7 @@ final class KeyboardShortcutManager {
         case .translateSelection: translateSelectionShortcut = defaultValue
         case .capturePin: capturePinShortcut = defaultValue
         case .pinClipboard: pinClipboardShortcut = defaultValue
+        case .uploadClipboard: uploadClipboardShortcut = defaultValue
         case .composeBento: composeBentoShortcut = defaultValue
         }
       }
@@ -1087,6 +1101,7 @@ final class KeyboardShortcutManager {
   private let pinClipboardHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4654), id: 29)      // "ZSFT"
   private let composeBentoHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4655), id: 30)      // "ZSFU"
   private let translateSelectionHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4656), id: 31) // "ZSFV"
+  private let uploadClipboardHotkeyID = EventHotKeyID(signature: OSType(0x5A53_4657), id: 32)   // "ZSFW"
 
   private var eventHandler: EventHandlerRef?
 
@@ -1119,6 +1134,7 @@ final class KeyboardShortcutManager {
   private let translateSelectionShortcutKey = "translateSelectionShortcut"
   private let capturePinShortcutKey = "capturePinShortcut"
   private let pinClipboardShortcutKey = "pinClipboardShortcut"
+  private let uploadClipboardShortcutKey = "uploadClipboardShortcut"
   private let composeBentoShortcutKey = "composeBentoShortcut"
   private let shortcutsEnabledKey = "shortcutsEnabled"
   private let disabledShortcutsKey = PreferencesKeys.disabledGlobalShortcuts
@@ -1153,6 +1169,7 @@ final class KeyboardShortcutManager {
     translateSelectionShortcut = .defaultTranslateSelection
     capturePinShortcut = .defaultCapturePin
     pinClipboardShortcut = .defaultPinClipboard
+    uploadClipboardShortcut = Self.factoryDefaultConfig(for: .uploadClipboard)
     composeBentoShortcut = .defaultComposeBento
     loadShortcuts()
     loadDisabledShortcuts()
@@ -1362,6 +1379,7 @@ final class KeyboardShortcutManager {
     case .translateSelection: return translateSelectionShortcut
     case .capturePin: return capturePinShortcut
     case .pinClipboard: return pinClipboardShortcut
+    case .uploadClipboard: return uploadClipboardShortcut
     case .composeBento: return composeBentoShortcut
     }
   }
@@ -1580,6 +1598,16 @@ final class KeyboardShortcutManager {
     }
   }
 
+  func setUploadClipboardShortcut(_ config: ShortcutConfig?) {
+    mutateShortcutRegistration {
+      setShortcut(config, for: .uploadClipboard) {
+        uploadClipboardShortcut = $0
+      }
+      saveShortcuts()
+      saveClearedShortcuts()
+    }
+  }
+
   /// Update Bento & Before/After studio shortcut (default ⌥⇧B)
   func setComposeBentoShortcut(_ config: ShortcutConfig?) {
     mutateShortcutRegistration {
@@ -1786,6 +1814,11 @@ final class KeyboardShortcutManager {
     } else if let data = try? encoder.encode(pinClipboardShortcut) {
       UserDefaults.standard.set(data, forKey: pinClipboardShortcutKey)
     }
+    if clearedShortcuts.contains(.uploadClipboard) {
+      UserDefaults.standard.removeObject(forKey: uploadClipboardShortcutKey)
+    } else if let data = try? encoder.encode(uploadClipboardShortcut) {
+      UserDefaults.standard.set(data, forKey: uploadClipboardShortcutKey)
+    }
     if clearedShortcuts.contains(.composeBento) {
       UserDefaults.standard.removeObject(forKey: composeBentoShortcutKey)
     } else if let data = try? encoder.encode(composeBentoShortcut) {
@@ -1914,6 +1947,10 @@ final class KeyboardShortcutManager {
       let config = try? decoder.decode(ShortcutConfig.self, from: pinClipboardData)
     {
       pinClipboardShortcut = config
+    }
+    if let data = UserDefaults.standard.data(forKey: uploadClipboardShortcutKey),
+       let config = try? decoder.decode(ShortcutConfig.self, from: data) {
+      uploadClipboardShortcut = config
     }
     if let composeBentoData = UserDefaults.standard.data(forKey: composeBentoShortcutKey),
       let config = try? decoder.decode(ShortcutConfig.self, from: composeBentoData)
@@ -2280,6 +2317,9 @@ final class KeyboardShortcutManager {
     case pinClipboardHotkeyID.id:
       actionName = "pin-clipboard"
       action = .pinClipboard
+    case uploadClipboardHotkeyID.id:
+      actionName = "upload-clipboard"
+      action = .uploadClipboard
     case composeBentoHotkeyID.id:
       actionName = "compose-bento"
       action = .openBento
@@ -2489,6 +2529,12 @@ final class KeyboardShortcutManager {
       config: shortcut(for: .pinClipboard),
       hotkeyID: pinClipboardHotkeyID,
       ref: &pinClipboardHotkeyRef
+    )
+    registerShortcutIfNeeded(
+      kind: .uploadClipboard,
+      config: shortcut(for: .uploadClipboard),
+      hotkeyID: uploadClipboardHotkeyID,
+      ref: &uploadClipboardHotkeyRef
     )
     registerShortcutIfNeeded(
       kind: .composeBento,
@@ -2833,6 +2879,10 @@ final class KeyboardShortcutManager {
     if let ref = pinClipboardHotkeyRef {
       UnregisterEventHotKey(ref)
       pinClipboardHotkeyRef = nil
+    }
+    if let ref = uploadClipboardHotkeyRef {
+      UnregisterEventHotKey(ref)
+      uploadClipboardHotkeyRef = nil
     }
     if let ref = composeBentoHotkeyRef {
       UnregisterEventHotKey(ref)

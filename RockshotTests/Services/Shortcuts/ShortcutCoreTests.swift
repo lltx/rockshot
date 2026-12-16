@@ -71,11 +71,12 @@ final class ShortcutCoreTests: XCTestCase {
   }
 
   @MainActor
-  func testOccamGlobalShortcutDefaults_keepsTenCoreWithTranslateOnCmdShift1AndRetiresObjectCutout() {
+  func testOccamGlobalShortcutDefaults_keepsTenCoreBindingsAndShowsOptInClipboardUpload() {
     let coreOrder = KeyboardShortcutManager.coreGlobalKindsOrder
     let coreSet = Set(coreOrder)
     XCTAssertEqual(coreSet, [
-      .translate, .ocr, .fullscreen, .area, .recording, .scrollingCapture, .areaAnnotate, .capturePin, .clipboard, .composeBento,
+      .translate, .ocr, .fullscreen, .area, .recording, .scrollingCapture, .areaAnnotate, .capturePin,
+      .clipboard, .uploadClipboard, .composeBento,
     ])
     XCTAssertEqual(coreOrder.first, .translate, ".translate should lead coreGlobalKindsOrder on ⌘⇧1")
     if let translateIdx = coreOrder.firstIndex(of: .translate), let ocrIdx = coreOrder.firstIndex(of: .ocr) {
@@ -83,17 +84,20 @@ final class ShortcutCoreTests: XCTestCase {
     } else {
       XCTFail("Expected both .translate and .ocr in coreGlobalKindsOrder")
     }
-    XCTAssertEqual(KeyboardShortcutManager.occamOptionalGlobalKinds.count, 18)
+    XCTAssertEqual(KeyboardShortcutManager.occamOptionalGlobalKinds.count, 19)
     XCTAssertTrue(KeyboardShortcutManager.occamOptionalGlobalKinds.contains(.objectCutout))
     XCTAssertFalse(KeyboardShortcutManager.occamOptionalGlobalKinds.contains(.translate))
-    XCTAssertTrue(coreSet.isDisjoint(with: KeyboardShortcutManager.occamOptionalGlobalKinds))
+    XCTAssertEqual(coreSet.intersection(KeyboardShortcutManager.occamOptionalGlobalKinds), [.uploadClipboard])
+    XCTAssertEqual(GlobalShortcutKind(action: .uploadClipboard), .uploadClipboard)
+    XCTAssertEqual(GlobalShortcutKind(action: .openCloudUploads), .cloudUploads)
+    XCTAssertEqual(GlobalShortcutKind.uploadClipboard.configKey, "upload_clipboard")
     XCTAssertEqual(KeyboardShortcutManager.defaultBinding(for: .translate), .defaultTranslate)
     XCTAssertEqual(ShortcutConfig.defaultTranslate.keyCode, UInt32(kVK_ANSI_1))
     XCTAssertEqual(ShortcutConfig.defaultTranslate.modifiers, UInt32(cmdKey | shiftKey))
     XCTAssertNil(KeyboardShortcutManager.defaultBinding(for: .objectCutout))
     XCTAssertEqual(KeyboardShortcutManager.defaultBinding(for: .composeBento), .defaultComposeBento)
 
-    for kind in KeyboardShortcutManager.coreGlobalKindsOrder {
+    for kind in coreOrder where kind != .uploadClipboard {
       XCTAssertNotNil(KeyboardShortcutManager.defaultBinding(for: kind), "\(kind) should ship bound")
     }
     for kind in KeyboardShortcutManager.occamOptionalGlobalKinds {

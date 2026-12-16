@@ -51,6 +51,7 @@ enum ShortcutOverlayContentBuilder {
           globalItem(kind: .annotate, icon: "pencil.and.scribble", manager: keyboard),
           globalItem(kind: .composeBento, icon: "rectangle.grid.2x2", manager: keyboard),
           globalItem(kind: .videoEditor, icon: "film", manager: keyboard),
+          globalItem(kind: .uploadClipboard, icon: "lucide.cloud-upload", manager: keyboard),
           globalItem(kind: .cloudUploads, icon: "icloud.and.arrow.up", manager: keyboard),
           globalItem(kind: .pickColor, icon: "eyedropper", manager: keyboard),
           globalItem(kind: .measureScreen, icon: "ruler", manager: keyboard),
