@@ -14,7 +14,7 @@ import XCTest
 final class QuickAccessActionPerformerTests: XCTestCase {
   private var directory: URL!
   private var environment: FakeAutomationEnvironment!
-  private var replacedKeys: [String?] = []
+  private var replacedUploads: [CloudUploadLocation?] = []
   private var performer: QuickAccessActionPerformer!
 
   override func setUpWithError() throws {
@@ -22,9 +22,9 @@ final class QuickAccessActionPerformerTests: XCTestCase {
     directory = FileManager.default.temporaryDirectory.appendingPathComponent("QuickAccessActionPerformerTests-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     environment = FakeAutomationEnvironment()
-    replacedKeys = []
-    performer = QuickAccessActionPerformer(environment: { [unowned self] key in
-      replacedKeys.append(key)
+    replacedUploads = []
+    performer = QuickAccessActionPerformer(environment: { [unowned self] previous in
+      replacedUploads.append(previous)
       return environment
     })
   }
@@ -75,13 +75,14 @@ final class QuickAccessActionPerformerTests: XCTestCase {
   func testUploadSetsCardLinkCopiesURLAndReplacesOldObject() async throws {
     var card = try item("shot.png")
     card.cloudKey = "old-key"
+    card.cloudURL = URL(string: "https://cdn.example.com/old-key")
 
     let result = try await performer.upload(card)
 
     XCTAssertEqual(environment.uploaded, [card.url])
     XCTAssertEqual(environment.copiedTexts, [result.publicURL.absoluteString])
     XCTAssertEqual(environment.cloudLinks[card.id], result.publicURL)
-    XCTAssertEqual(replacedKeys, ["old-key"])
+    XCTAssertEqual(replacedUploads, [CloudUploadLocation(key: "old-key", publicURL: card.cloudURL)])
   }
 
   func testUploadWithoutCloudThrowsAndCopiesNothing() async throws {

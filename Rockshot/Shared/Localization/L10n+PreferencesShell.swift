@@ -5,7 +5,7 @@
 /**
  * [INPUT]: 依赖 L10n.string / L10n.format；键归 Settings.xcstrings（前缀 preferences-general.）
  * [OUTPUT]: 对外提供 L10n.PreferencesShell
- * [POS]: 设置窗口外壳的文案：分区名、折叠块说明、关于页的更新状态、二维码与链接。
+ * [POS]: 设置窗口的分区名、截图压缩、折叠块说明、云上传路径提示，以及关于页的更新状态、二维码与链接。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -18,6 +18,20 @@ extension L10n {
         "preferences-general.shell.capture-section",
         defaultValue: "Capture",
         comment: "Settings sidebar: capture section"
+      )
+    }
+    static var pngCompressionTitle: String {
+      string(
+        "preferences-general.shell.png-compression-title",
+        defaultValue: "Deep PNG compression",
+        comment: "Screenshot setting for additional lossless PNG compression"
+      )
+    }
+    static var pngCompressionDescription: String {
+      string(
+        "preferences-general.shell.png-compression-description",
+        defaultValue: "Compress PNG screenshots without losing image quality or transparency. Large screenshots may take longer to save.",
+        comment: "Explains the trade-off when compressing PNG screenshots"
       )
     }
     static var aiSection: String {
@@ -74,6 +88,69 @@ extension L10n {
         "preferences-general.shell.summary.cloud",
         defaultValue: "Upload to S3, R2 or your own server",
         comment: "Fold block summary"
+      )
+    }
+    static var uploadPathTitle: String {
+      string(
+        "preferences-general.shell.upload-path.title",
+        defaultValue: "Save Path",
+        comment: "Cloud upload path title"
+      )
+    }
+    static var uploadPathVariables: String {
+      string(
+        "preferences-general.shell.upload-path.variables",
+        defaultValue: "Variables",
+        comment: "Cloud upload path variables"
+      )
+    }
+    static var uploadPathDefault: String {
+      string(
+        "preferences-general.shell.upload-path.default",
+        defaultValue: "Leave blank to keep the current naming style. Use / to separate folders.",
+        comment: "Cloud upload path default"
+      )
+    }
+    static var uploadPathOverwrite: String {
+      string(
+        "preferences-general.shell.upload-path.overwrite",
+        defaultValue: "Uploading to the same path overwrites the file. Add {random} to avoid collisions.",
+        comment: "Cloud upload path overwrite"
+      )
+    }
+    static var uploadPathExpiry: String {
+      string(
+        "preferences-general.shell.upload-path.expiry",
+        defaultValue: "Expiring files go under rockshot/. Choose Permanent to start at the bucket root.",
+        comment: "Cloud upload path expiry"
+      )
+    }
+    static var uploadPathUsage: String {
+      string(
+        "preferences-general.shell.upload-path.usage",
+        defaultValue: "Usage stats only count files under rockshot/.",
+        comment: "Cloud upload path usage"
+      )
+    }
+    static var uploadPathInvalid: String {
+      string(
+        "preferences-general.shell.upload-path.invalid",
+        defaultValue: "Enter a relative path including the file name. Avoid empty folders, . and .. segments.",
+        comment: "Cloud upload path invalid"
+      )
+    }
+    static var uploadPathInvalidVariable: String {
+      string(
+        "preferences-general.shell.upload-path.invalid-variable",
+        defaultValue: "Check the braces and choose a supported variable from the menu.",
+        comment: "Cloud upload path invalid-variable"
+      )
+    }
+    static var uploadPathTooLong: String {
+      string(
+        "preferences-general.shell.upload-path.too-long",
+        defaultValue: "The full upload path exceeds 1,024 bytes. Shorten the path or file name.",
+        comment: "Cloud upload path too-long"
       )
     }
     static var automationsSummary: String {

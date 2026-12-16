@@ -347,10 +347,25 @@ nonisolated enum ImageEncoderSupport {
   /// Encode a CGImage to PNG. Transparent images use straight alpha with white hidden RGB
   /// `(255, 255, 255, 0)` without injecting a white `bKGD` chunk, so transparent-capable
   /// viewers render rounded corners genuinely transparent instead of painting white wedges.
-  static func encodePNG(_ image: CGImage, properties: CFDictionary? = nil) -> Data? {
-    let hasAlpha = hasAlphaChannel(image)
-    let prepared = hasAlpha ? straightAlphaWithWhiteHiddenRGB(image) : image
+  static func encodePNG(_ image: CGImage, properties: CFDictionary? = nil, compress: Bool = false) -> Data? {
+    let prepared = straightAlphaWithWhiteHiddenRGB(image)
+    guard var candidate = encodePreparedPNG(prepared, properties: properties) else { return nil }
+    guard compress else { return candidate }
 
+    // Flat UI colors often compress better without row prediction. Compare both
+    // encodings of the same pixels, release the larger buffer, then run zlib.
+    var options = properties as? [CFString: Any] ?? [:]
+    var pngOptions = options[kCGImagePropertyPNGDictionary] as? [CFString: Any] ?? [:]
+    pngOptions[kCGImagePropertyPNGCompressionFilter] = IMAGEIO_PNG_FILTER_NONE
+    options[kCGImagePropertyPNGDictionary] = pngOptions as CFDictionary
+    if let unfiltered = encodePreparedPNG(prepared, properties: options as CFDictionary),
+       unfiltered.count < candidate.count {
+      candidate = unfiltered
+    }
+    return PNGRecompressor.recompress(candidate)
+  }
+
+  private static func encodePreparedPNG(_ prepared: CGImage, properties: CFDictionary?) -> Data? {
     let data = NSMutableData()
     guard let destination = CGImageDestinationCreateWithData(data, pngType as CFString, 1, nil) else {
       return nil

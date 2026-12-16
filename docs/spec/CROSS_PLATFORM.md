@@ -105,6 +105,7 @@ screenshot_template = "Rockshot_{datetime}_{ms}"
 
 [capture.screenshot]
 format = "png"               # Windows: "png" | "jpeg" | "webp"
+png_compression = false      # macOS 截图时额外压缩 PNG，保留原始像素和透明度
 lossy_quality = 0.95         # macOS: 0.70..1.00，控制 JPEG / WebP / HEIC / AVIF 有损压缩质量（WebP 为 1.0 时启用无损）
 area_selection_style = "instant"         # "instant"（默认松手即拍，⇧⌘7 走悬浮工具条） | "floating"（主区域截图也走选区悬浮工具条）
 show_cursor = false

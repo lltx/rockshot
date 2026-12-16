@@ -80,6 +80,7 @@ enum PreferencesKeys {
 
   // Screenshot
   static let screenshotFormat = "screenshot.format"
+  nonisolated static let screenshotPNGCompression = "screenshot.pngCompression"
   nonisolated static let screenshotLossyQuality = "screenshot.lossyQuality"
   /// Area capture workflow style (`AreaSelectionStyleOption` rawValue: floating capsule toolbar vs instant capture).
   nonisolated static let screenshotAreaSelectionStyle = "screenshot.areaSelectionStyle"
@@ -379,6 +380,7 @@ enum PreferencesKeys {
   static let cloudRegion = "cloud.region"
   static let cloudEndpoint = "cloud.endpoint"
   static let cloudCustomDomain = "cloud.customDomain"
+  static let cloudUploadPathTemplate = "cloud.uploadPathTemplate"
   static let cloudExpireTime = "cloud.expireTime"
   static let cloudConfigured = "cloud.configured"
   static let cloudPasswordEnabled = "cloud.passwordEnabled"

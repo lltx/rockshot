@@ -3,7 +3,7 @@
 //  Rockshot
 //
 /**
- * [INPUT]: 依赖 AppKit、Combine、SwiftUI、AnnotateState、AnnotateWindow 与 AnnotateExporter。
+ * [INPUT]: 依赖 AppKit、Combine、SwiftUI、AnnotateState、AnnotateWindow、AnnotateExporter 与 CloudUploadLocation。
  * [OUTPUT]: 提供 AnnotateWindowController、AnnotateDragCompletionAction、AnnotateDragRestorePresentation 与 AnnotateSaveClosePolicy（含按图幅自适应轻量窗口尺寸与展开美化侧栏入口）。
  * [POS]: 标注编辑器主窗口生命周期管理层，负责开窗布局、快捷键派发、无修改零重渲染关窗策略、保存导出与关窗时异步任务清理。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -1551,7 +1551,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       }
     }
 
-    let oldCloudKey = state.cloudKey
+    let previous = CloudUploadLocation(key: state.cloudKey, publicURL: state.cloudURL)
     let capturedState = state
     let itemId = quickAccessItemId
 
@@ -1567,8 +1567,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
           context: ["fileName": sourceURL.lastPathComponent, "mode": "save"]
         )
 
-        // One upload path (milestone 6): the replaced object is deleted in the background.
-        let result = try await CloudShareService.shared.upload(fileURL: sourceURL, replacingKey: oldCloudKey)
+        let result = try await CloudShareService.shared.upload(fileURL: sourceURL, replacing: previous)
 
         // Update state
         capturedState.cloudURL = result.publicURL
@@ -1633,7 +1632,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
       }
     }
 
-    let oldCloudKey = state.cloudKey
+    let previous = CloudUploadLocation(key: state.cloudKey, publicURL: state.cloudURL)
     let capturedState = state
     let itemId = quickAccessItemId
 
@@ -1649,8 +1648,7 @@ final class AnnotateWindowController: NSWindowController, NSWindowDelegate {
           context: ["fileName": sourceURL.lastPathComponent, "mode": "copy"]
         )
 
-        // One upload path (milestone 6): the replaced object is deleted in the background.
-        let result = try await CloudShareService.shared.upload(fileURL: sourceURL, replacingKey: oldCloudKey)
+        let result = try await CloudShareService.shared.upload(fileURL: sourceURL, replacing: previous)
 
         // Update state
         capturedState.cloudURL = result.publicURL

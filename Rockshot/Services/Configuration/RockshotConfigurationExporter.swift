@@ -87,6 +87,7 @@ enum RockshotConfigurationExporter {
 
     writer.section("capture.screenshot")
     writer.value("format", defaults.string(forKey: PreferencesKeys.screenshotFormat) ?? ImageFormatOption.png.rawValue)
+    writer.value("png_compression", defaults.bool(forKey: PreferencesKeys.screenshotPNGCompression))
     writer.value("lossy_quality", Double(ImageEncoderSupport.configuredLossyQuality(defaults: defaults)))
     writer.value("area_selection_style", AreaSelectionStyleOption.current(defaults: defaults).rawValue)
     writer.value("clipboard_content", ClipboardImageContentOption.current(defaults: defaults).rawValue)
@@ -270,6 +271,7 @@ enum RockshotConfigurationExporter {
       writer.value("custom_domain", defaults.string(forKey: PreferencesKeys.cloudCustomDomain) ?? "")
       writer.value("expire_time", defaults.string(forKey: PreferencesKeys.cloudExpireTime) ?? CloudExpireTime.day7.rawValue)
       writer.value("share_link_style", CloudShareLinkStyle.stored(userDefaults: defaults).rawValue)
+      writer.value("upload_path_template", defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate) ?? "")
     }
     writer.value("uploads_window_position", CloudUploadFloatingPosition.stored(userDefaults: defaults).rawValue)
   }

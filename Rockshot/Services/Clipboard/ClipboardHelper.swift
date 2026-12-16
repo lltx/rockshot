@@ -177,7 +177,8 @@ enum ClipboardHelper {
   static func copyImage(
     from url: URL,
     content: ClipboardImageContentOption? = nil,
-    skipClipboardLibrary: Bool = false
+    skipClipboardLibrary: Bool = false,
+    to pasteboard: NSPasteboard = .general
   ) {
     DiagnosticLogger.shared.log(.info, .clipboard, "Copy image from file", context: ["file": url.lastPathComponent])
     let fileAccess = SandboxFileAccessManager.shared.beginAccessingURL(url)
@@ -189,7 +190,6 @@ enum ClipboardHelper {
       return
     }
 
-    let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
 
     let cachedEntry = CaptureInMemoryImageStore.shared.entry(for: url)

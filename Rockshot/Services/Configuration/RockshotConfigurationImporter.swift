@@ -3,8 +3,8 @@
 //  Rockshot
 //
 /**
- * [INPUT]: Depends on RockshotConfigurationReader, PreferencesKeys, ImageEncoderSupport, ZoomCalculator, AutoFocusSettings, and feature configuration stores.
- * [OUTPUT]: Exports RockshotConfigurationImporter.importTOML(...) for validated config.toml application into UserDefaults and stores.
+ * [INPUT]: Depends on RockshotConfigurationReader, PreferencesKeys, CloudUploadPathTemplate, ImageEncoderSupport, ZoomCalculator, AutoFocusSettings, and feature configuration stores.
+ * [OUTPUT]: Validates config.toml, including merged cloud path settings, before applying changes to UserDefaults and stores.
  * [POS]: Inbound TOML validator and applier in Services/Configuration, paired with RockshotConfigurationExporter.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
@@ -239,6 +239,9 @@ enum RockshotConfigurationImporter {
         reader.warning("capture.screenshot.format \(format) can't be encoded on this macOS; screenshots save as PNG")
       }
       mutations.append { defaults.set(format, forKey: PreferencesKeys.screenshotFormat) }
+    }
+    collectBool(&reader, "capture", "screenshot", "png_compression", mutations: &mutations) {
+      defaults.set($0, forKey: PreferencesKeys.screenshotPNGCompression)
     }
     collectDouble(
       &reader, "capture", "screenshot", "lossy_quality",
@@ -738,6 +741,7 @@ enum RockshotConfigurationImporter {
     collectEnumString(&reader, "cloud", "share_link_style", allowed: CloudShareLinkStyle.allCases.map(\.rawValue), mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.cloudShareLinkStyle)
     }
+    collectCloudUploadPath(&reader, defaults: defaults, mutations: &mutations)
     collectEnumString(&reader, "cloud", "uploads_window_position", allowed: CloudUploadFloatingPosition.allCases.map(\.rawValue), mutations: &mutations) {
       defaults.set($0, forKey: PreferencesKeys.cloudUploadsFloatingPosition)
     }
@@ -748,6 +752,44 @@ enum RockshotConfigurationImporter {
         return
       }
       defaults.set(id.uuidString, forKey: PreferencesKeys.cloudCustomUploaderID)
+    }
+  }
+
+  private static func collectCloudUploadPath(
+    _ reader: inout RockshotConfigurationReader,
+    defaults: UserDefaults,
+    mutations: inout [() -> Void]
+  ) {
+    let template = reader.string("cloud", "upload_path_template")
+    let provider = reader.document.value(at: "cloud", "provider")?.stringValue
+    let expiry = reader.document.value(at: "cloud", "expire_time")?.stringValue
+    // Both names write cloudBucket. Match the order in collectCloud.
+    let bucket = reader.document.value(at: "cloud", "folder_name")?.stringValue
+      ?? reader.document.value(at: "cloud", "bucket")?.stringValue
+    guard template != nil || provider != nil || expiry != nil || bucket != nil else { return }
+
+    let type = (provider ?? defaults.string(forKey: PreferencesKeys.cloudProviderType))
+      .flatMap(CloudProviderType.init(rawValue:)) ?? .awsS3
+    if !type.supportsUploadPath, let template, !template.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      reader.error("cloud.upload_path_template is not supported by \(type.rawValue)")
+      return
+    }
+
+    // A partial import can change the prefix of a stored template. Validate the final path atomically.
+    let path = CloudUploadPathTemplate(
+      template ?? defaults.string(forKey: PreferencesKeys.cloudUploadPathTemplate),
+      provider: type,
+      bucket: bucket ?? defaults.string(forKey: PreferencesKeys.cloudBucket) ?? "",
+      expireTime: (expiry ?? defaults.string(forKey: PreferencesKeys.cloudExpireTime))
+        .map(CloudExpireTime.init(legacyRawValue:)) ?? .day7
+    )
+    do {
+      _ = try path?.preview()
+      if template != nil {
+        mutations.append { defaults.set(path?.pattern, forKey: PreferencesKeys.cloudUploadPathTemplate) }
+      }
+    } catch {
+      reader.error("cloud.upload_path_template: \(error.localizedDescription)")
     }
   }
 

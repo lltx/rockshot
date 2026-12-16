@@ -54,7 +54,7 @@ nonisolated enum AWSV4Signer {
     signedRequest.setValue(payloadHash, forHTTPHeaderField: "x-amz-content-sha256")
 
     // Build canonical request
-    let canonicalURI = url.path.isEmpty ? "/" : url.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? url.path
+    let canonicalURI = url.path.isEmpty ? "/" : encodedPath(url.path)
     let canonicalQueryString = canonicalQueryString(from: url)
     let (signedHeaders, canonicalHeaders) = buildCanonicalHeaders(from: signedRequest)
 
@@ -125,9 +125,7 @@ nonisolated enum AWSV4Signer {
     // non-`urlPathAllowed` character would otherwise leak into both the canonical
     // request (causing an AWS signature mismatch) and the final URL string (where
     // the raw character makes `URL(string:)` return nil and the call throw).
-    let canonicalURI = url.path.isEmpty
-      ? "/"
-      : url.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? url.path
+    let canonicalURI = url.path.isEmpty ? "/" : encodedPath(url.path)
 
     // Build query parameters for presigning
     var queryItems: [(String, String)] = [
@@ -299,9 +297,14 @@ nonisolated enum AWSV4Signer {
     return "\(host):\(port)"
   }
 
+  private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
   static func uriEncode(_ string: String) -> String {
-    var allowed = CharacterSet.alphanumerics
-    allowed.insert(charactersIn: "-._~")
-    return string.addingPercentEncoding(withAllowedCharacters: allowed) ?? string
+    string.addingPercentEncoding(withAllowedCharacters: unreserved) ?? string
+  }
+
+  /// Object keys stay decoded in history. Encode only when constructing or signing a URL.
+  static func encodedPath(_ path: String) -> String {
+    path.addingPercentEncoding(withAllowedCharacters: unreserved.union(CharacterSet(charactersIn: "/"))) ?? path
   }
 }

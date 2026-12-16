@@ -249,6 +249,19 @@ struct CloudSettingsView: View {
               Text(config.expireTime.displayName)
             }
           }
+
+          if let path = config.uploadPath {
+            LabeledContent(L10n.PreferencesShell.uploadPathTitle) {
+              Text(verbatim: path.prefix + path.pattern)
+                .font(.system(.body, design: .monospaced))
+                .textSelection(.enabled)
+            }
+            if case .bucket = path.root, !path.pattern.hasPrefix(CloudUploadPathTemplate.managedPrefix) {
+              Text(L10n.PreferencesShell.uploadPathUsage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+          }
         }
 
         if config.providerType == .customHTTP {
@@ -257,7 +270,7 @@ struct CloudSettingsView: View {
 
         if config.providerType.usesObjectStorage {
           cloudStatsSection
-          shareLinksSection
+          if config.uploadPath == nil { shareLinksSection }
         }
       }
     }
@@ -919,6 +932,64 @@ private struct CloudPasswordInitView: View {
 
 // MARK: - Credential Form
 
+private struct CloudUploadPathField: View {
+  @Binding var pattern: String
+  let path: CloudUploadPathTemplate?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      SettingRow(title: L10n.PreferencesShell.uploadPathTitle, description: nil) {
+        Menu(L10n.PreferencesShell.uploadPathVariables) {
+          ForEach([CloudUploadPathTemplate.example, "{year}/{month}/{random}{.suffix}"], id: \.self) { preset in
+            Button(preset) { pattern = preset }
+          }
+          Divider()
+          ForEach(CloudUploadPathTemplate.variables(), id: \.name) { variable in
+            Button("{\(variable.name)}   \(variable.value)") { pattern += "{\(variable.name)}" }
+          }
+          Divider()
+          Button(L10n.Common.reset) { pattern = "" }
+        }
+        .controlSize(.small)
+        .fixedSize()
+      }
+
+      TextField(CloudUploadPathTemplate.example, text: $pattern)
+        .textFieldStyle(.roundedBorder)
+        .font(.system(.body, design: .monospaced))
+        .accessibilityLabel(L10n.PreferencesShell.uploadPathTitle)
+
+      Group {
+        if let path {
+          switch Result(catching: { try path.preview() }) {
+          case .success(let key):
+            HStack(alignment: .firstTextBaseline) {
+              Text(L10n.Common.preview)
+              Text(verbatim: key)
+                .monospaced()
+                .foregroundStyle(.primary)
+                .textSelection(.enabled)
+            }
+            if case .expiringBucket = path.root, !path.prefix.isEmpty {
+              Text(L10n.PreferencesShell.uploadPathExpiry)
+            }
+            if !path.pattern.contains("{random}") {
+              Text(L10n.PreferencesShell.uploadPathOverwrite)
+            }
+          case .failure(let error):
+            Text(error.localizedDescription).foregroundStyle(.red)
+          }
+        } else {
+          Text(L10n.PreferencesShell.uploadPathDefault)
+        }
+      }
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
 /// Reusable form for creating or editing cloud credentials
 private struct CloudCredentialFormView: View {
   let isEditing: Bool
@@ -937,6 +1008,7 @@ private struct CloudCredentialFormView: View {
   @State private var region = "us-east-1"
   @State private var endpoint = ""
   @State private var customDomain = ""
+  @State private var uploadPathTemplate = ""
   @State private var expireTime: CloudExpireTime = .day7
   @State private var showSecretKey = false
 
@@ -1161,6 +1233,7 @@ private struct CloudCredentialFormView: View {
               .textFieldStyle(.roundedBorder)
               .frame(width: 240)
           }
+          CloudUploadPathField(pattern: $uploadPathTemplate, path: draftConfiguration.uploadPath)
         }
       } else if providerType == .customHTTP {
         CustomUploaderSettingsSection(selectedID: $customUploaderID)
@@ -1306,6 +1379,7 @@ private struct CloudCredentialFormView: View {
               .textFieldStyle(.roundedBorder)
               .frame(width: 240)
           }
+          CloudUploadPathField(pattern: $uploadPathTemplate, path: draftConfiguration.uploadPath)
         }
 
         PrefSection(L10n.CloudSettings.fileExpirationSection) {
@@ -1471,6 +1545,7 @@ private struct CloudCredentialFormView: View {
   // MARK: - Validation
 
   private var isFormValid: Bool {
+    if let path = draftConfiguration.uploadPath, (try? path.preview()) == nil { return false }
     if providerType == .googleDrive {
       return !googleClientId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         && !googleClientSecret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1570,12 +1645,7 @@ private struct CloudCredentialFormView: View {
     }
   }
 
-  private func saveAndTest() {
-    validationError = nil
-    validationSuccess = false
-    showLimitedPermissionWarning = false
-    isValidating = true
-
+  private var draftConfiguration: CloudConfiguration {
     let isGoogle = providerType == .googleDrive
     let isImgbb = providerType == .imgbb
     let isWebDAV = providerType == .webDAV
@@ -1584,7 +1654,7 @@ private struct CloudCredentialFormView: View {
     let trimmedEndpoint = endpoint.trimmingCharacters(in: .whitespaces)
     let trimmedCustomDomain = customDomain.trimmingCharacters(in: .whitespaces)
 
-    let config = CloudConfiguration(
+    return CloudConfiguration(
       providerType: providerType,
       bucket: isGoogle
         ? googleFolderName.trimmingCharacters(in: .whitespaces)
@@ -1592,8 +1662,20 @@ private struct CloudCredentialFormView: View {
       region: usesObjectStorage ? region.trimmingCharacters(in: .whitespaces) : "",
       endpoint: usesEndpointFields && !trimmedEndpoint.isEmpty ? trimmedEndpoint : nil,
       customDomain: usesEndpointFields && !trimmedCustomDomain.isEmpty ? trimmedCustomDomain : nil,
-      expireTime: (isGoogle || isWebDAV) ? .permanent : expireTime
+      expireTime: (isGoogle || isWebDAV) ? .permanent : expireTime,
+      uploadPathTemplate: providerType.supportsUploadPath ? uploadPathTemplate : nil
     )
+  }
+
+  private func saveAndTest() {
+    validationError = nil
+    validationSuccess = false
+    showLimitedPermissionWarning = false
+    isValidating = true
+
+    let config = draftConfiguration
+    let isGoogle = config.providerType == .googleDrive
+    let usesObjectStorage = config.providerType.usesObjectStorage
 
     Task {
       let trimmedAccessKey: String
@@ -1688,6 +1770,7 @@ private struct CloudCredentialFormView: View {
     region = config.region
     endpoint = config.endpoint ?? ""
     customDomain = config.customDomain ?? ""
+    uploadPathTemplate = config.uploadPathTemplate ?? ""
     expireTime = config.expireTime
 
     if config.providerType == .imgbb {
@@ -1732,6 +1815,7 @@ private struct CloudCredentialFormView: View {
     region = payload.configuration.region
     endpoint = payload.configuration.endpoint ?? ""
     customDomain = payload.configuration.customDomain ?? ""
+    uploadPathTemplate = payload.configuration.uploadPathTemplate ?? ""
     expireTime = payload.configuration.expireTime
     accessKey = payload.accessKey
     secretKey = payload.secretKey

@@ -16,6 +16,15 @@ final class PreferencesSearchCatalogTests: XCTestCase {
     }
   }
 
+  func testPNGCompressionSearchLinksToScreenshotFormat() {
+    for query in ["PNG 压缩", "深度压缩", "lossless png", "deep compression"] {
+      let hit = PreferencesSearchCatalog.search(query).first
+      XCTAssertEqual(hit?.tab, .capture)
+      XCTAssertEqual(hit?.pane, "screenshot")
+      XCTAssertEqual(hit?.settingTitle, L10n.PreferencesCapture.imageFormatTitle)
+    }
+  }
+
   func testSearchFindsDropShelfAndFoldedSettingsInChineseAndEnglish() {
     let dragHits = PreferencesSearchCatalog.search("拖拽 自动弹出")
     XCTAssertEqual(dragHits.first?.tab, .dropShelf)

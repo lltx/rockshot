@@ -63,6 +63,7 @@ enum RockshotConfigurationDefaultDocument {
 
     writer.section("capture.screenshot")
     writer.value("format", ImageFormatOption.png.rawValue)
+    writer.value("png_compression", false)
     writer.value("lossy_quality", Double(ImageEncoderSupport.defaultLossyQuality))
     writer.value("area_selection_style", AreaSelectionStyleOption.defaultValue.rawValue)
     writer.value("clipboard_content", ClipboardImageContentOption.defaultValue.rawValue)
@@ -201,6 +202,7 @@ enum RockshotConfigurationDefaultDocument {
     writer.value("custom_domain", "")
     writer.value("expire_time", CloudExpireTime.day7.rawValue)
     writer.value("share_link_style", CloudShareLinkStyle.defaultStyle.rawValue)
+    writer.value("upload_path_template", "")
     writer.value("uploads_window_position", CloudUploadFloatingPosition.defaultPosition.rawValue)
   }
 

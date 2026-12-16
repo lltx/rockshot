@@ -3102,7 +3102,7 @@ final class ScreenCaptureViewModel: ObservableObject, KeyboardShortcutDelegate {
           displayID,
           screen.frame,
           screen.backingScaleFactor,
-          captureManager.preferredCaptureColorSpaceName(for: screen)
+          self.captureManager.preferredCaptureColorSpaceName(for: screen)
         )
       }
     guard !secondaryInputs.isEmpty else { return }

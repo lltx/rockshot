@@ -4,7 +4,7 @@
 //
 /**
  * [INPUT]: 依赖 Accelerate (vImage)、AppKit、ImageIO、SwiftUI、UniformTypeIdentifiers，以及 AnnotateState、AnnotateBackdropRenderer、AnnotateContentBalancer、AnnotateCanvasFrameRenderer、ClipboardHelper 与 SoundManager。
- * [OUTPUT]: 提供 AnnotateExporter（最终图像渲染、画布背景合成、无 Metal vImage 壁纸模糊缓存、保存、复制到剪贴板与系统分享）。
+ * [OUTPUT]: 提供 AnnotateExporter（最终图像渲染、画布背景合成、截图预设 PNG 无损压缩、无 Metal vImage 壁纸模糊缓存、保存、复制到剪贴板与系统分享）。
  * [POS]: Annotate/Services 的唯一导出渲染管线，预览与导出共用同一套 CoreGraphics 绘制顺序。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -212,7 +212,11 @@ final class AnnotateExporter {
 
   /// Convert NSImage to Data for any supported format (PNG, JPEG, WebP, HEIC, AVIF).
   /// Unknown extensions fall back to PNG; HEIC/AVIF on a Mac without that encoder return nil.
-  nonisolated static func imageData(from image: NSImage, for fileExtension: String) -> Data? {
+  nonisolated static func imageData(
+    from image: NSImage,
+    for fileExtension: String,
+    compressPNG: Bool = false
+  ) -> Data? {
     guard let cgImage = bestCGImage(from: image) else {
       return nil
     }
@@ -242,7 +246,7 @@ final class AnnotateExporter {
 
     let properties = imageDestinationProperties(for: ext, scaleFactor: scale)
     if utType as String == ImageEncoderSupport.pngType {
-      return ImageEncoderSupport.encodePNG(cgImage, properties: properties)
+      return ImageEncoderSupport.encodePNG(cgImage, properties: properties, compress: compressPNG)
     }
 
     let data = NSMutableData()
@@ -305,7 +309,8 @@ final class AnnotateExporter {
   nonisolated static func imageData(
     from cgImage: CGImage,
     scale: CGFloat,
-    for fileExtension: String
+    for fileExtension: String,
+    compressPNG: Bool = false
   ) -> Data? {
     let ext = fileExtension.lowercased()
     let utType: CFString
@@ -321,7 +326,7 @@ final class AnnotateExporter {
 
     let properties = imageDestinationProperties(for: ext, scaleFactor: scale)
     if utType as String == ImageEncoderSupport.pngType {
-      return ImageEncoderSupport.encodePNG(cgImage, properties: properties)
+      return ImageEncoderSupport.encodePNG(cgImage, properties: properties, compress: compressPNG)
     }
 
     let data = NSMutableData()
