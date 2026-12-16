@@ -62,18 +62,32 @@ final class CloudUploadHistoryStore: ObservableObject {
 
   // MARK: - Public API
 
-  /// Add a new upload record
-  func add(_ record: CloudUploadRecord) {
-    guard let dbPool = requireDatabase(for: "add upload record") else { return }
+  /// Return obsolete thumbnail IDs only after the new record has been committed.
+  @discardableResult
+  func add(_ record: CloudUploadRecord) -> [UUID] {
+    guard let dbPool = requireDatabase(for: "add upload record") else { return [] }
 
     do {
-      try dbPool.write { db in
-        try record.insert(db)
+      let replaced = try dbPool.write { db in
+        try Self.insert(record, in: db)
       }
       logger.info("Upload record added: \(record.fileName)")
+      return replaced
     } catch {
       logger.error("Failed to add upload record: \(error.localizedDescription)")
+      return []
     }
+  }
+
+  static func insert(_ record: CloudUploadRecord, in db: Database) throws -> [UUID] {
+    // A managed object has one history row, whether its key came from a template or an
+    // explicit overwrite. Keep independent delete links for imgbb and custom uploaders.
+    var replaced: [UUID] = []
+    if record.providerType.supportsRemoteDelete {
+      replaced = try removeMatching(key: record.key, providerType: record.providerType, publicURL: record.publicURL, in: db)
+    }
+    try record.insert(db)
+    return replaced
   }
 
   /// Remove a record by ID
@@ -89,21 +103,27 @@ final class CloudUploadHistoryStore: ObservableObject {
     }
   }
 
-  /// Remove a record by cloud key (used when overwriting replaces the old key)
-  func removeByKey(_ key: String) {
-    guard let dbPool = requireDatabase(for: "remove upload record by key") else { return }
+  /// A relative key alone can refer to different objects on different hosts.
+  static func removeMatching(key: String, providerType: CloudProviderType, publicURL: URL, in db: Database) throws -> [UUID] {
+    let matches = try CloudUploadRecord.filter(Column("key") == key).fetchAll(db)
+    var removed: [UUID] = []
+    for old in matches where old.providerType == providerType && old.publicURL == publicURL {
+      _ = try CloudUploadRecord.deleteOne(db, id: old.id)
+      removed.append(old.id)
+    }
+    return removed
+  }
+
+  func removeMatching(key: String, providerType: CloudProviderType, publicURL: URL) -> [UUID] {
+    guard let dbPool = requireDatabase(for: "remove replaced upload") else { return [] }
 
     do {
-      let count = try dbPool.write { db in
-        try CloudUploadRecord
-          .filter(Column("key") == key)
-          .deleteAll(db)
-      }
-      if count > 0 {
-        logger.info("Removed overwritten record for key: \(key)")
+      return try dbPool.write { db in
+        try Self.removeMatching(key: key, providerType: providerType, publicURL: publicURL, in: db)
       }
     } catch {
-      logger.error("Failed to remove record by key: \(error.localizedDescription)")
+      logger.error("Failed to remove replaced upload: \(error.localizedDescription)")
+      return []
     }
   }
 

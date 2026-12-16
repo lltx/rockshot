@@ -380,6 +380,7 @@ enum PreferencesKeys {
   static let cloudRegion = "cloud.region"
   static let cloudEndpoint = "cloud.endpoint"
   static let cloudCustomDomain = "cloud.customDomain"
+  static let cloudUploadPathTemplate = "cloud.uploadPathTemplate"
   static let cloudExpireTime = "cloud.expireTime"
   static let cloudConfigured = "cloud.configured"
   static let cloudPasswordEnabled = "cloud.passwordEnabled"

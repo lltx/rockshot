@@ -202,6 +202,7 @@ enum RockshotConfigurationDefaultDocument {
     writer.value("custom_domain", "")
     writer.value("expire_time", CloudExpireTime.day7.rawValue)
     writer.value("share_link_style", CloudShareLinkStyle.defaultStyle.rawValue)
+    writer.value("upload_path_template", "")
     writer.value("uploads_window_position", CloudUploadFloatingPosition.defaultPosition.rawValue)
   }
 

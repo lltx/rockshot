@@ -83,9 +83,16 @@ struct CloudConfiguration: Codable, Equatable {
   let endpoint: String?
   let customDomain: String?
   let expireTime: CloudExpireTime
+  /// Optional so existing configurations and encrypted archives keep their original naming.
+  var uploadPathTemplate: String? = nil
+
+  var uploadPath: CloudUploadPathTemplate? {
+    CloudUploadPathTemplate(uploadPathTemplate, provider: providerType, bucket: bucket, expireTime: expireTime)
+  }
 
   /// Validate that required fields are present
   var isValid: Bool {
+    if let uploadPath, (try? uploadPath.preview()) == nil { return false }
     switch providerType {
     case .awsS3:
       return !bucket.trimmingCharacters(in: .whitespaces).isEmpty

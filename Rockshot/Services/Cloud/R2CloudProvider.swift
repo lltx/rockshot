@@ -30,7 +30,8 @@ final class R2CloudProvider: CloudProvider {
       region: "auto",
       endpoint: config.endpoint,
       customDomain: config.customDomain,
-      expireTime: config.expireTime
+      expireTime: config.expireTime,
+      uploadPathTemplate: config.uploadPathTemplate
     )
     self.s3Provider = S3CloudProvider(
       config: r2Config,

@@ -20,6 +20,7 @@ final class S3CloudProvider: CloudProvider {
   private let region: String
   private let endpoint: URL
   private let customDomain: String?
+  private let uploadPath: CloudUploadPathTemplate?
   private let session: URLSessionProtocol
   private let multipartUploader: S3MultipartUploader
 
@@ -30,6 +31,7 @@ final class S3CloudProvider: CloudProvider {
     self.bucket = config.bucket
     self.region = config.region.isEmpty ? "us-east-1" : config.region
     self.customDomain = config.customDomain
+    self.uploadPath = config.uploadPath
 
     if let endpointStr = config.endpoint?.trimmingCharacters(in: .whitespacesAndNewlines), !endpointStr.isEmpty {
       self.endpoint = URL(string: Self.trimmingTrailingSlashes(endpointStr))!
@@ -63,7 +65,9 @@ final class S3CloudProvider: CloudProvider {
 
     let fileAttributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
     let fileSize = fileAttributes?[.size] as? Int64 ?? 0
-    let key = existingKey ?? Self.generateObjectKey(fileName: fileURL.lastPathComponent, style: .stored())
+    let key = try existingKey
+      ?? uploadPath?.render(fileName: fileURL.lastPathComponent, contentType: contentType)
+      ?? Self.generateObjectKey(fileName: fileURL.lastPathComponent, style: .stored())
 
     // Route to multipart uploader if file size exceeds threshold
     if fileSize > S3MultipartUploader.multipartThreshold {
@@ -144,7 +148,7 @@ final class S3CloudProvider: CloudProvider {
       let trimmedDomain = domain.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
       let scheme = trimmedDomain.hasPrefix("http://") || trimmedDomain.hasPrefix("https://") ? "" : "https://"
       let trimmedKey = key.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-      return URL(string: "\(scheme)\(trimmedDomain)/\(trimmedKey)")!
+      return URL(string: "\(scheme)\(trimmedDomain)/\(AWSV4Signer.encodedPath(trimmedKey))")!
     }
     // Default: presigned URL or path-style
     return buildObjectURL(key: key)
@@ -224,11 +228,10 @@ final class S3CloudProvider: CloudProvider {
 
   /// Rockshot lifecycle rule identifier
   private static let lifecycleRuleID = "rockshot-auto-expire"
-  /// Prefix all Rockshot objects share
-  private static let objectPrefix = "rockshot/"
-  private static let objectIDAlphabet = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+  /// Scope of the lifecycle rule and the built-in link styles.
+  private static let objectPrefix = CloudUploadPathTemplate.managedPrefix
   /// S3 and R2 reject longer keys.
-  static let maxObjectKeyLength = 1024
+  static let maxObjectKeyLength = CloudUploadPathTemplate.maxKeyBytes
 
   func setExpiration(days: Int) async throws {
     // 1. Get existing rules (excluding our old rule)
@@ -392,7 +395,7 @@ final class S3CloudProvider: CloudProvider {
     // Path-style: https://s3.region.amazonaws.com/bucket/key
     let baseEndpoint = Self.trimmingTrailingSlashes(endpoint.absoluteString)
     let trimmedKey = key.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-    return URL(string: "\(baseEndpoint)/\(bucket)/\(trimmedKey)")!
+    return URL(string: "\(baseEndpoint)/\(bucket)/\(AWSV4Signer.encodedPath(trimmedKey))")!
   }
 
   /// Drops trailing `/` so `"\(endpoint)/\(bucket)"` never produces `//` (e.g. `https://minio:9000/`).
@@ -424,13 +427,12 @@ final class S3CloudProvider: CloudProvider {
     case .short:
       // 12 base62 characters (about 71 bits) from the system's secure random generator, so two
       // uploads to one bucket practically never get the same key and overwrite each other.
-      id = String((0..<12).compactMap { _ in objectIDAlphabet.randomElement() })
+      id = CloudUploadPathTemplate.randomID()
     }
     return "\(objectPrefix)\(id)\(suffix)"
   }
 
-  /// Keys go into URLs unencoded, so a `#` or `?` would cut the key short and other characters
-  /// would break signing. Spells the text in ASCII and turns anything else into a single `-`.
+  /// Keep the built-in descriptive and short styles in their original URL-safe ASCII format.
   private static func urlSafeKeyPart(_ text: String) -> String {
     (text.applyingTransform(StringTransform("Any-Latin; Latin-ASCII"), reverse: false) ?? text)
       .replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
@@ -444,7 +446,15 @@ final class S3CloudProvider: CloudProvider {
     data: Data,
     progress: @escaping @Sendable (Double) -> Void
   ) async throws -> (data: Data, response: URLResponse) {
-    try await withCheckedThrowingContinuation { continuation in
+    // Respect injected transports just like the multipart uploader does.
+    if !(session is URLSession) {
+      var request = request
+      request.httpBody = data
+      let result = try await session.data(for: request)
+      progress(1)
+      return result
+    }
+    return try await withCheckedThrowingContinuation { continuation in
       let delegate = UploadProgressDelegate(progress: progress) { result in
         continuation.resume(with: result)
       }

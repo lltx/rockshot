@@ -5,7 +5,7 @@
 //  Bottom bar with zoom, drag handle, and action buttons
 //
 /**
- * [INPUT]: 依赖 AnnotateState 的 editorMode 与导出状态；依赖 PreferencesKeys.annotateShowsModeSwitcher。
+ * [INPUT]: 依赖 AnnotateState 的 editorMode 与导出状态、CloudUploadLocation 和 PreferencesKeys.annotateShowsModeSwitcher。
  * [OUTPUT]: 提供 AnnotateBottomBarView：缩放、模式切换（标注 / 3D / 预览）、拖拽把手、复制分享等动作。
  * [POS]: 标注编辑器底栏。模式切换默认隐藏，偏好设置打开后才出现；关掉时回到标注模式。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -634,7 +634,7 @@ struct AnnotateBottomBarView: View {
     }
 
     let uploadStartTime = Date()
-    let oldCloudKey = state.cloudKey  // Save old key for cleanup after successful upload
+    let previous = CloudUploadLocation(key: state.cloudKey, publicURL: state.cloudURL)
 
     Task {
       // Remove the temporary rendered file (manual combine) once the upload finishes,
@@ -648,9 +648,7 @@ struct AnnotateBottomBarView: View {
         let fileAccess = SandboxFileAccessManager.shared.beginAccessingURL(uploadURL)
         defer { fileAccess.stop() }
 
-        // Fresh key per upload (new URL avoids CDN cache issues); the old object is
-        // deleted in the background. One upload path (milestone 6).
-        let result = try await CloudShareService.shared.upload(fileURL: uploadURL, replacingKey: oldCloudKey)
+        let result = try await CloudShareService.shared.upload(fileURL: uploadURL, replacing: previous)
 
         // Store cloud URL and key on state
         state.cloudURL = result.publicURL

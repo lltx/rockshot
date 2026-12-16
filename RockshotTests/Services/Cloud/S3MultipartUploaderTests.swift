@@ -176,9 +176,8 @@ final class S3MultipartUploaderTests: XCTestCase {
     }
   }
 
-  /// Regression: a trailing-slash endpoint must not produce `//bucket` in any multipart request.
-  func testMultipartUpload_trailingSlashEndpoint_usesSingleSlash() async throws {
-    let session = MockURLSession { request in
+  private func successfulMultipartSession() -> MockURLSession {
+    MockURLSession { request in
       let urlString = request.url?.absoluteString ?? ""
       if request.httpMethod == "POST" && urlString.contains("?uploads") {
         let xml = "<InitiateMultipartUploadResult><UploadId>id-1</UploadId></InitiateMultipartUploadResult>"
@@ -192,7 +191,34 @@ final class S3MultipartUploaderTests: XCTestCase {
       }
       return MockURLSession.makeResponse(statusCode: 200)
     }
+  }
 
+  func testProviderMultipartUsesTemplateAndCustomDomainWithExpiration() async throws {
+    let handle = try FileHandle(forWritingTo: tempFileURL)
+    try handle.truncate(atOffset: UInt64(S3MultipartUploader.multipartThreshold + 1))
+    try handle.close()
+    let session = successfulMultipartSession()
+    let config = CloudConfiguration(
+      providerType: .awsS3, bucket: "photos", region: "us-east-1", endpoint: "https://store.example.com",
+      customDomain: "https://cdn.example.com/base/", expireTime: .day7, uploadPathTemplate: "clips/图 #{.suffix}"
+    )
+    let provider = S3CloudProvider(config: config, accessKey: "test", secretKey: "test", session: session)
+    let result = try await provider.upload(
+      fileURL: tempFileURL, contentType: "application/octet-stream", expireTime: .day7, progress: { _ in }
+    )
+    let encoded = "rockshot/clips/%E5%9B%BE%20%23.bin"
+    XCTAssertEqual(result.key, "rockshot/clips/图 #.bin")
+    XCTAssertEqual(result.publicURL.absoluteString, "https://cdn.example.com/base/\(encoded)")
+    XCTAssertEqual(session.requests.first?.url?.query, "uploads")
+    XCTAssertGreaterThan(session.requests.filter { $0.httpMethod == "PUT" }.count, 1)
+    for request in session.requests {
+      XCTAssertTrue(request.url?.absoluteString.hasPrefix("https://store.example.com/photos/\(encoded)?") == true)
+    }
+  }
+
+  /// Regression: a trailing-slash endpoint must not produce `//bucket` in any multipart request.
+  func testMultipartUpload_trailingSlashEndpoint_usesSingleSlash() async throws {
+    let session = successfulMultipartSession()
     let uploader = S3MultipartUploader(
       accessKey: "access",
       secretKey: "secret",
@@ -205,16 +231,18 @@ final class S3MultipartUploaderTests: XCTestCase {
 
     let result = try await uploader.upload(
       fileURL: tempFileURL,
-      key: "test-key.bin",
+      key: "202612/图 #?+%.bin",
       contentType: "application/octet-stream",
       expireTime: .day7
     ) { _ in }
 
-    XCTAssertEqual(result.publicURL.absoluteString, "https://s3.amazonaws.com/test-bucket/test-key.bin")
+    let expected = "https://s3.amazonaws.com/test-bucket/202612/%E5%9B%BE%20%23%3F%2B%25.bin"
+    XCTAssertEqual(result.key, "202612/图 #?+%.bin")
+    XCTAssertEqual(result.publicURL.absoluteString, expected)
     XCTAssertEqual(session.requests.count, 5)
     for request in session.requests {
       XCTAssertTrue(
-        request.url?.absoluteString.hasPrefix("https://s3.amazonaws.com/test-bucket/") == true,
+        request.url?.absoluteString.hasPrefix(expected + "?") == true,
         "unexpected URL \(request.url?.absoluteString ?? "nil")"
       )
     }

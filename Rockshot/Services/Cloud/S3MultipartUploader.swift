@@ -144,12 +144,16 @@ final class S3MultipartUploader {
 
   // MARK: - HTTP API Operations
 
+  private func objectURL(key: String, query: String = "") -> URL {
+    URL(string: "\(endpoint.absoluteString)/\(bucket)/\(AWSV4Signer.encodedPath(key))\(query)")!
+  }
+
   private func initiateMultipartUpload(
     key: String,
     contentType: String,
     expireTime: CloudExpireTime
   ) async throws -> String {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?uploads")!
+    let url = objectURL(key: key, query: "?uploads")
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue(contentType, forHTTPHeaderField: "Content-Type")
@@ -185,7 +189,7 @@ final class S3MultipartUploader {
     data: Data,
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> String {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?partNumber=\(partNumber)&uploadId=\(uploadId)")!
+    let url = objectURL(key: key, query: "?partNumber=\(partNumber)&uploadId=\(AWSV4Signer.uriEncode(uploadId))")
     var request = URLRequest(url: url)
     request.httpMethod = "PUT"
     request.setValue("\(data.count)", forHTTPHeaderField: "Content-Length")
@@ -217,7 +221,7 @@ final class S3MultipartUploader {
     uploadId: String,
     parts: [(partNumber: Int, eTag: String)]
   ) async throws -> URL {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?uploadId=\(uploadId)")!
+    let url = objectURL(key: key, query: "?uploadId=\(AWSV4Signer.uriEncode(uploadId))")
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/xml", forHTTPHeaderField: "Content-Type")
@@ -248,11 +252,11 @@ final class S3MultipartUploader {
     try validateResponse(response, data: data, operation: "CompleteMultipartUpload")
 
     // Path-style object URL; S3CloudProvider swaps in its custom-domain public URL.
-    return URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)")!
+    return objectURL(key: key)
   }
 
   private func abortMultipartUpload(key: String, uploadId: String) async throws {
-    let url = URL(string: "\(endpoint.absoluteString)/\(bucket)/\(key)?uploadId=\(uploadId)")!
+    let url = objectURL(key: key, query: "?uploadId=\(AWSV4Signer.uriEncode(uploadId))")
     var request = URLRequest(url: url)
     request.httpMethod = "DELETE"
 
